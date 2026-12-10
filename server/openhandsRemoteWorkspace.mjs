@@ -12,9 +12,9 @@ export function validateOpenHandsFiles(files) {
   return files.map((file) => {
     const name = String(file?.name || "");
     const content = String(file?.content ?? "");
-    if (!name || name.length > 180 || isAbsolute(name) || name.includes("\\\\") || name.includes("\\0") ||
+    if (!name || name.length > 180 || isAbsolute(name) || name.includes("\\") || name.includes("\0") ||
       name.split("/").some((part) => !part || part === "." || part === "..") ||
-      /^[a-zA-Z]:/.test(name) || /[\\u0000-\\u001f]/.test(name)) {
+      /^[a-zA-Z]:/.test(name) || /[\u0000-\u001f]/.test(name)) {
       throw new Error("Project contains an unsafe file path.");
     }
     if (content.length > MAX_FILE_CHARS) throw new Error("A project file exceeds the 80 KB limit.");
@@ -36,13 +36,13 @@ async function checkedJson(response, label) {
 export async function prepareOpenHandsRemoteWorkspace(baseUrl, sessionKey, projectId, files, signal) {
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(projectId)) throw new Error("Invalid project ID.");
   const safeFiles = validateOpenHandsFiles(files);
-  const base = String(baseUrl || "").replace(/\\/+$/, "");
-  if (!/^https?:\\/\\//i.test(base) || !sessionKey) throw new Error("OpenHands connection is not configured.");
+  const base = String(baseUrl || "").replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(base) || !sessionKey) throw new Error("OpenHands connection is not configured.");
   const headers = { "X-Session-API-Key": sessionKey };
   const homeResponse = await fetch(base + "/api/file/home", { headers, signal });
   const homeData = await checkedJson(homeResponse, "Could not discover the OpenHands workspace home directory.");
   const home = String(homeData?.home || "");
-  if (!home || !home.startsWith("/") || home.includes("\\0")) throw new Error("OpenHands returned an invalid home directory.");
+  if (!home || !home.startsWith("/") || home.includes("\0")) throw new Error("OpenHands returned an invalid home directory.");
   const workspace = posix.join(home, "aether-workspaces", projectId);
   let charactersWritten = 0;
   for (const file of safeFiles) {
