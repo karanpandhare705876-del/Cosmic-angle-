@@ -397,9 +397,9 @@ AETHER must be a single mobile-first assistant that can operate approved mobile 
 - **DeepSeek V4:** server-side cloud model adapter added to AETHER for `deepseek-v4-pro` and `deepseek-v4-flash`; API-key configuration and live runtime verification remain outstanding. Keep inference remote for Android; do not download large model weights onto the phone.
 - **Ollama:** optional local/remote model inference adapter already added to the AETHER gateway; runtime configuration and live verification remain outstanding.
 - **OpenHands Software Agent SDK / Agent Server:** primary remote coding-agent runtime. AETHER now has an authenticated server-side task-start adapter and health check; live Agent Server deployment, workspace sync, event streaming, cancellation, diff/artifact return and runtime verification remain outstanding. Run it in a disposable isolated worker, never on the public UI server.
-- **Browser Use (MIT) + Playwright (Apache-2.0):** browser agent for natural-language web workflows plus deterministic browser control and end-to-end tests.
-- **Mobilerun (MIT):** primary candidate for natural-language physical Android/iOS automation; its physical-device setup may require ADB and a Portal/accessibility companion.
-- **Appium (Apache-2.0):** supporting cross-platform app automation and repeatable mobile QA, not a substitute for an LLM reasoning agent.
+- **Browser Use (MIT) + Playwright (Apache-2.0):** AETHER Automation Hub, authenticated task adapters and remote worker contracts are implemented; isolated worker deployments and end-to-end browser verification remain outstanding.
+- **Mobilerun (MIT) + MobileUse (MIT):** AETHER task adapters are implemented; separate remote ADB/Portal worker bridges and real-device verification remain outstanding. Benchmark them separately; never let two agents control one device concurrently.
+- **Appium (Apache-2.0):** AETHER health discovery and restricted Android session create/close routes are implemented; the server and allowlisted device still require deployment. Appium is deterministic QA, not an LLM reasoning agent.
 - **MobileUse (MIT):** alternative Android GUI agent to benchmark against Mobilerun before choosing one production path.
 - **Docker-based remote workers, then Firecracker (Apache-2.0) where suitable:** isolated project execution; Firecracker requires compatible Linux/KVM infrastructure and hardening.
 - **Daytona:** optional managed sandbox provider if it materially speeds delivery; evaluate service pricing, data handling and vendor lock-in before use.
