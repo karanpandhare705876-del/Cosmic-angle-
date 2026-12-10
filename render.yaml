@@ -21,3 +21,19 @@ services:
         sync: false
       - key: DEEPSEEK_API_KEY
         sync: false
+      - key: OLLAMA_BASE_URL
+        sync: false
+      - key: OLLAMA_MODELS
+        sync: false
+      - key: OPENHANDS_AGENT_SERVER_URL
+        sync: false
+      - key: OPENHANDS_SESSION_API_KEY
+        sync: false
+      - key: OPENHANDS_LLM_API_KEY
+        sync: false
+      - key: OPENHANDS_LLM_MODEL
+        sync: false
+      - key: OPENHANDS_LLM_BASE_URL
+        sync: false
+      - key: OPENHANDS_WORKSPACE_ROOT
+        value: /var/lib/aether/workspaces
