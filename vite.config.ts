@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  base: "/Cosmic-angle-/",
   plugins: [
     react(),
     VitePWA({
@@ -15,9 +16,9 @@ export default defineConfig({
         theme_color: "#080d18",
         background_color: "#080d18",
         display: "standalone",
-        start_url: "/",
-        scope: "/",
-        icons: []
+        start_url: "/Cosmic-angle-/",
+        scope: "/Cosmic-angle-/",
+        icons: [{ src: "/Cosmic-angle-/aether-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }]
       }
     })
   ]
