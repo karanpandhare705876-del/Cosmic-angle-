@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Provider = { id: string; label: string; configured: boolean; models: string[] };
 type ChatMessage = { role: "you" | "aether"; text: string };
-const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude", ollama: "AETHER Open Model Runtime", deepseek: "DeepSeek" };
+const labels: Record<string, string> = { groq: "AETHER Core (GPT-OSS 20B)", openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude", ollama: "AETHER Open Model Runtime", deepseek: "DeepSeek" };
 const URL_KEY = "aether-gateway-url-v1";
 const TOKEN_KEY = "aether-gateway-token-session";
 const CHAT_KEY = "aether-core-chat-v1";
@@ -19,8 +19,8 @@ export default function AIConnections() {
   const [gatewayUrl, setGatewayUrl] = useState(() => localStorage.getItem(URL_KEY) || window.location.origin);
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || "");
   const [providers, setProviders] = useState<Provider[]>([]);
-  const [provider, setProvider] = useState("ollama");
-  const [model, setModel] = useState("gpt-oss:20b");
+  const [provider, setProvider] = useState("groq");
+  const [model, setModel] = useState("openai/gpt-oss-20b");
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(loadChat);
   const [memory, setMemory] = useState(() => localStorage.getItem(MEMORY_KEY) || "");
@@ -93,7 +93,7 @@ export default function AIConnections() {
       if (!response.ok) throw new Error(data.error || "Gateway connection failed.");
       const list = (data.providers || []) as Provider[];
       setProviders(list);
-      const first = list.find((item) => item.id === "ollama" && item.configured && item.models.includes("gpt-oss:20b")) || list.find((item) => item.id === "deepseek" && item.configured) || list.find((item) => item.configured);
+      const first = list.find((item) => item.id === "groq" && item.configured && item.models.includes("openai/gpt-oss-20b")) || list.find((item) => item.id === "ollama" && item.configured && item.models.includes("gpt-oss:20b")) || list.find((item) => item.id === "deepseek" && item.configured) || list.find((item) => item.configured);
       if (first) { setProvider(first.id); setModel(first.models[0]); }
       setStatus("Connected. " + list.filter((item) => item.configured).length + " AI provider(s) configured on server.");
     } catch (error) { setStatus(error instanceof Error ? error.message : "Could not reach the gateway."); }
@@ -224,7 +224,7 @@ export default function AIConnections() {
   }
 
   const selected = providers.find((item) => item.id === provider);
-  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["gpt-oss:20b", "llama3.2", "qwen2.5-coder:7b"] : provider === "deepseek" ? ["deepseek-v4-pro", "deepseek-flash"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
+  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["gpt-oss:20b", "llama3.2", "qwen2.5-coder:7b"] : provider === "groq" ? ["openai/gpt-oss-20b"] : provider === "deepseek" ? ["deepseek-v4-pro", "deepseek-flash"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
 
   return <div className="functional-module">
     <div className="module-intro"><div><span className="eyebrow">AETHER CORE INTELLIGENCE</span><h1>AETHER Chat</h1><p>Your main AI assistant. Choose a connected model, continue conversations with context, and keep recent chat history on this device.</p></div><span className="pill">CORE CHAT</span></div>
@@ -243,13 +243,13 @@ export default function AIConnections() {
     </section>
     <section className="connection-panel provider-panel">
       <div className="record-actions"><h2>Core assistant</h2><div className="record-actions"><button className="secondary-action" onClick={exportConversation} disabled={!messages.length}>Export chat</button><button className="secondary-action" onClick={clearConversation} disabled={!messages.length || busy}>New chat</button></div></div>
-      <div className="provider-cards">{["openai","gemini","anthropic","deepseek","ollama"].map((id) => {
+      <div className="provider-cards">{["groq","openai","gemini","anthropic","deepseek","ollama"].map((id) => {
         const item = providers.find((entry) => entry.id === id);
         return <article className="provider-card" key={id}><strong>{labels[id]}</strong><span className={item?.configured ? "record-status verified" : "record-status"}>{item?.configured ? (id === "ollama" ? "Ollama server reachable" : "Server key configured") : "Not connected"}</span><small>{item ? (id === "ollama" ? "Installed models discovered from Ollama" : "Provider detected by gateway") : "Test gateway to check server setup"}</small></article>;
       })}</div>
       <div className="chat-controls">
-        <label>Provider<select value={provider} onChange={(event) => { setProvider(event.target.value); const found = providers.find((item) => item.id === event.target.value); if (found?.models[0]) setModel(found.models[0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="deepseek">DeepSeek V4</option><option value="ollama">Ollama (local/remote server)</option></select></label>
-        <label>Model<select value={model} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item} value={item}>{item === "gpt-oss:20b" ? "AETHER Core" : item}</option>)}</select></label>
+        <label>Provider<select value={provider} onChange={(event) => { setProvider(event.target.value); const found = providers.find((item) => item.id === event.target.value); if (found?.models[0]) setModel(found.models[0]); }}><option value="groq">AETHER Core (GPT-OSS 20B via Groq)</option><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="deepseek">DeepSeek V4</option><option value="ollama">Ollama (local/remote server)</option></select></label>
+        <label>Model<select value={model} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item} value={item}>{item === "gpt-oss:20b" || item === "openai/gpt-oss-20b" ? "AETHER Core" : item}</option>)}</select></label>
       </div>
       {provider === "ollama" && <div className="connection-panel">
         <h3>Ollama model manager</h3>
@@ -262,7 +262,7 @@ export default function AIConnections() {
       <label className="prompt-label">Message<textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void sendMessage(); } }} placeholder="Talk to AETHER... (Enter to send · Shift+Enter for a new line)" /></label>
       <div className="record-actions"><button className="primary-action" onClick={sendMessage} disabled={busy || !prompt.trim()}>{busy ? "AETHER is thinking..." : "Send message"}</button>{busy && <button className="secondary-action" onClick={() => activeRequest.current?.abort()}>Cancel request</button>}</div>
     </section>
-    <div className="notice-bar"><span className="status-dot" />Never paste provider API keys here. Configure provider keys as server environment secrets. For DeepSeek, set DEEPSEEK_API_KEY on the server. For Ollama, set OLLAMA_BASE_URL and OLLAMA_MODELS on the server. The gateway token is held in session storage only; do not share it.</div>
-    <section className="connection-panel"><h2>Deploy your private gateway</h2><p className="deploy-copy">A deployment blueprint is included as render.yaml. Create a Render service from this GitHub repository, then set AETHER_API_TOKEN and whichever provider keys you want to use. Add the deployed service URL above. This is a single-shared-token MVP, not multi-user production authentication. Chat history is stored only in this browser and is not synced across devices.</p><a href="https://render.com/deploy" target="_blank" rel="noreferrer">Open Render deployment</a></section>
+    <div className="notice-bar"><span className="status-dot" />Never paste provider API keys here. Configure provider keys as server environment secrets. For AETHER Core, set GROQ_API_KEY on the server. For DeepSeek, set DEEPSEEK_API_KEY on the server. For Ollama, set OLLAMA_BASE_URL and OLLAMA_MODELS on the server. The gateway token is held in session storage only; do not share it.</div>
+    <section className="connection-panel"><h2>Deploy your private gateway</h2><p className="deploy-copy">A deployment blueprint is included as render.yaml. Create a Render service from this GitHub repository, then set AETHER_API_TOKEN and GROQ_API_KEY to enable the default AETHER Core model. Add the deployed service URL above. This is a single-shared-token MVP, not multi-user production authentication. Chat history is stored only in this browser and is not synced across devices.</p><a href="https://render.com/deploy" target="_blank" rel="noreferrer">Open Render deployment</a></section>
   </div>;
 }
