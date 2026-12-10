@@ -55,3 +55,19 @@ button,a{font:inherit}.app-shell{min-height:100vh;display:flex}.sidebar{width:25
 .text-danger{border:0;background:transparent;color:#e69a9f;font-size:10px;padding:8px;cursor:pointer}
 .empty-state{padding:28px 12px;text-align:center;color:#8298b7;font-size:11px;border:1px dashed #304766;border-radius:9px}
 @media(max-width:760px){.knowledge-layout{grid-template-columns:1fr}.module-intro{align-items:flex-start;flex-direction:column}.list-heading{align-items:flex-start;flex-direction:column}.list-heading input,.list-heading select{max-width:none}}
+
+.connection-panel{padding:18px;border:1px solid #263a57;border-radius:13px;background:#0e192a;margin:14px 0}
+.connection-panel h2{font-size:15px;margin:0 0 14px}
+.connection-panel>label,.prompt-label{display:flex;flex-direction:column;gap:7px;margin:12px 0;color:#aabbd3;font-size:10px}
+.connection-panel input,.connection-panel select,.connection-panel textarea{width:100%;border:1px solid #2b405f;border-radius:7px;background:#091321;color:#e5efff;padding:10px;font:inherit;font-size:11px}
+.gateway-status{color:#9fc2f4;font-size:11px;line-height:1.6;margin-top:12px}
+.provider-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.provider-card{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid #2a405e;background:#122139;border-radius:10px}
+.provider-card strong{font-size:12px}.provider-card small{font-size:9px;color:#8298b8}
+.chat-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chat-controls label{display:flex;flex-direction:column;gap:7px;color:#aabbd3;font-size:10px}
+.gateway-chat{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding:12px;margin:12px 0;background:#091321;border:1px solid #223854;border-radius:9px}
+.chat-message{padding:12px;border-radius:9px;max-width:94%}.chat-message small{font:9px 'DM Mono',monospace;color:#8ba5c7}.chat-message p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.7;color:#dbe7f8}
+.user-message{align-self:flex-end;background:#1b3452}.ai-message{align-self:flex-start;background:#13243a}
+.deploy-copy{font-size:11px;line-height:1.8;color:#9fb1cb}
+@media(max-width:620px){.provider-cards{grid-template-columns:1fr}.chat-controls{grid-template-columns:1fr}}
