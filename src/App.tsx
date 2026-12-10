@@ -2,6 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 
 type WorkspaceFile = { id: string; name: string; language: string; content: string };
+type WorkspaceProject = { id: string; name: string; files: WorkspaceFile[] };
+function loadProjects(): WorkspaceProject[] {
+  try {
+    const saved = localStorage.getItem("aether-projects");
+    if (saved) { const parsed = JSON.parse(saved) as WorkspaceProject[]; if (Array.isArray(parsed) && parsed.length && parsed.every((p) => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.files))) return parsed; }
+    const legacy = localStorage.getItem("aether-workspace-files");
+    if (legacy) { const files = JSON.parse(legacy) as WorkspaceFile[]; if (Array.isArray(files) && files.length) return [{ id: "project-default", name: "My AETHER project", files }]; }
+  } catch { /* Start clean if saved data is invalid. */ }
+  return [{ id: "project-default", name: "My AETHER project", files: starterFiles }];
+}
 const starterFiles: WorkspaceFile[] = [
   { id: "index", name: "index.html", language: "html", content: "<!doctype html>\n<html>\n  <head><title>My AETHER project</title></head>\n  <body>\n    <h1>Hello, AETHER!</h1>\n    <p>Your first project is ready.</p>\n  </body>\n</html>\n" },
   { id: "style", name: "style.css", language: "css", content: "body {\n  font-family: system-ui, sans-serif;\n  padding: 2rem;\n  background: #101827;\n  color: #eaf0ff;\n}\n" },
@@ -35,7 +45,10 @@ function loadFiles(): WorkspaceFile[] {
 
 export default function App() {
   const [active, setActive] = useState<SectionId>("overview");
-  const [files, setFiles] = useState<WorkspaceFile[]>(loadFiles);
+  const [projects, setProjects] = useState<WorkspaceProject[]>(loadProjects);
+  const [activeProjectId, setActiveProjectId] = useState("project-default");
+  const [projectName, setProjectName] = useState("");
+  const [files, setFiles] = useState<WorkspaceFile[]>(() => loadProjects()[0]?.files ?? starterFiles);
   const [selectedId, setSelectedId] = useState("index");
   const [draft, setDraft] = useState("");
   const [newName, setNewName] = useState("");
@@ -45,10 +58,11 @@ export default function App() {
   const current = sections.find((item) => item.id === active)!;
   const selected = files.find((file) => file.id === selectedId) ?? files[0];
 
+  useEffect(() => { setProjects((old) => old.map((p) => p.id === activeProjectId ? { ...p, files } : p)); }, [files, activeProjectId]);
   useEffect(() => {
-    try { localStorage.setItem("aether-workspace-files", JSON.stringify(files)); }
-    catch { setNotice("Browser storage is full or unavailable. Download your work to keep a copy."); }
-  }, [files]);
+    try { localStorage.setItem("aether-projects", JSON.stringify(projects)); localStorage.setItem("aether-workspace-files", JSON.stringify(files)); }
+    catch { setNotice("Browser storage is full or unavailable. Export a backup to keep your work."); }
+  }, [projects, files]);
 
   useEffect(() => { setDraft(selected?.content ?? ""); setChecks(null); }, [selectedId]);
   const dirty = Boolean(selected && draft !== selected.content);
@@ -69,6 +83,23 @@ export default function App() {
     }
     return "<!doctype html><html><head><meta charset=\"utf-8\">" + csp + style + "</head><body>" + htmlSource + script + "</body></html>";
   }, [htmlSource, cssSource, jsSource]);
+
+  function createProject() {
+    const name = projectName.trim();
+    if (!name) { setNotice("Enter a project name first"); return; }
+    if (projects.some((p) => p.name.toLowerCase() === name.toLowerCase())) { setNotice("A project with that name already exists"); return; }
+    const id = "project-" + Date.now();
+    const next: WorkspaceProject = { id, name, files: starterFiles.map((file) => ({ ...file, id: id + "-" + file.id })) };
+    setProjects((old) => [...old, next]); setActiveProjectId(id); setFiles(next.files); setSelectedId(next.files[0].id); setProjectName(""); setDraft(next.files[0].content); setNotice("Created project: " + name); setActive("workspace");
+  }
+  function switchProject(id: string) {
+    const p = projects.find((item) => item.id === id); if (!p) return;
+    setActiveProjectId(id); setFiles(p.files); setSelectedId(p.files[0]?.id ?? ""); setDraft(p.files[0]?.content ?? ""); setChecks(null); setNotice("Opened project: " + p.name);
+  }
+  function deleteProject() {
+    if (projects.length < 2) { setNotice("Keep at least one project"); return; }
+    const remaining = projects.filter((p) => p.id !== activeProjectId); setProjects(remaining); setActiveProjectId(remaining[0].id); setFiles(remaining[0].files); setSelectedId(remaining[0].files[0]?.id ?? ""); setDraft(remaining[0].files[0]?.content ?? ""); setNotice("Project deleted from this browser");
+  }
 
   function saveFile() {
     if (!selected) return;
@@ -104,11 +135,11 @@ export default function App() {
   }
 
   function exportProject() {
-    const blob = new Blob([JSON.stringify({ name: "my-first-project", version: 1, files }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ name: projects.find((p) => p.id === activeProjectId)?.name ?? "AETHER project", version: 1, files }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "aether-project.json";
+    anchor.download = (projects.find((p) => p.id === activeProjectId)?.name ?? "aether-project").toLowerCase().replace(/[^a-z0-9-]+/g, "-") + ".json";
     anchor.click();
     URL.revokeObjectURL(url);
     setNotice("Project exported as a JSON backup");
@@ -193,8 +224,8 @@ export default function App() {
           {active === "workspace" || active === "projects" ? (
             <div className="ide-shell">
               <div className="ide-heading"><div><h1>{active === "workspace" ? "Browser IDE" : "Projects & Files"}</h1><p>Your first local project workspace. Changes are saved in this browser on this device.</p></div><span className="pill">LOCAL MVP</span></div>
-              <div className="ide-toolbar"><span className="workspace-path">⌂ / my-first-project / {selected?.name ?? "no-file"}</span><span className={dirty ? "dirty-label" : "saved-label"}>{dirty ? "● UNSAVED CHANGES" : "● SAVED"}</span></div>
-              <div className="ide-layout">
+              <div className="ide-toolbar"><span className="workspace-path">⌂ / {projects.find((p) => p.id === activeProjectId)?.name ?? "project"} / {selected?.name ?? "no-file"}</span><span className={dirty ? "dirty-label" : "saved-label"}>{dirty ? "● UNSAVED CHANGES" : "● SAVED"}</span></div>
+              <div className="project-manager"><label>PROJECT <select aria-label="Select project" value={activeProjectId} onChange={(event) => switchProject(event.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><input aria-label="New project name" value={projectName} onChange={(event) => setProjectName(event.target.value)} placeholder="New project name" onKeyDown={(event) => event.key === "Enter" && createProject()} /><button className="secondary-action" onClick={createProject}>New project</button><button className="secondary-action" onClick={deleteProject} disabled={projects.length < 2}>Delete project</button><span>{projects.length} projects saved on this device</span></div><div className="ide-layout">
                 <aside className="file-panel"><div className="file-panel-title">EXPLORER <span>{files.length} FILES</span></div>
                   {files.map((file) => <button key={file.id} className={file.id === selectedId ? "file-row selected" : "file-row"} onClick={() => setSelectedId(file.id)}><span>▤</span>{file.name}</button>)}
                   <div className="new-file"><input aria-label="New file name" value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="new-file.js" onKeyDown={(event) => event.key === "Enter" && createFile()} /><button onClick={createFile} aria-label="Create file">+</button></div>
