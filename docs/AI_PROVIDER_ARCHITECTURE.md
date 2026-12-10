@@ -1,6 +1,6 @@
 # AETHER AI Provider Gateway
 
-Status: architecture defined; provider backend and live connections are not implemented yet.
+Status: provider adapters and a basic server-side chat gateway are implemented in source; live provider connections, streaming, persistent cloud conversation storage, and production secret-vault controls remain pending.
 
 ## Goal
 Allow AETHER to use several independent AI providers through one consistent interface, rather than binding the product to a single vendor.
@@ -11,6 +11,7 @@ Allow AETHER to use several independent AI providers through one consistent inte
 - Anthropic Claude API
 - OpenAI-compatible endpoints
 - Local model gateways such as Ollama
+- DeepSeek API (`deepseek-v4-pro`, `deepseek-flash`)
 - Future providers through a versioned adapter contract
 
 ## Core design
