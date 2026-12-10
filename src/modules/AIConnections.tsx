@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Provider = { id: string; label: string; configured: boolean; models: string[] };
 type ChatMessage = { role: "you" | "aether"; text: string };
-const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude", ollama: "Ollama", deepseek: "DeepSeek" };
+const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude", ollama: "AETHER Open Model Runtime", deepseek: "DeepSeek" };
 const URL_KEY = "aether-gateway-url-v1";
 const TOKEN_KEY = "aether-gateway-token-session";
 const CHAT_KEY = "aether-core-chat-v1";
@@ -19,15 +19,15 @@ export default function AIConnections() {
   const [gatewayUrl, setGatewayUrl] = useState(() => localStorage.getItem(URL_KEY) || window.location.origin);
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || "");
   const [providers, setProviders] = useState<Provider[]>([]);
-  const [provider, setProvider] = useState("deepseek");
-  const [model, setModel] = useState("deepseek-v4-pro");
+  const [provider, setProvider] = useState("ollama");
+  const [model, setModel] = useState("gpt-oss:20b");
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(loadChat);
   const [memory, setMemory] = useState(() => localStorage.getItem(MEMORY_KEY) || "");
   const [busy, setBusy] = useState(false);
   const activeRequest = useRef<AbortController | null>(null);
   const [status, setStatus] = useState("Gateway not tested yet.");
-  const [ollamaModelName, setOllamaModelName] = useState("qwen2.5-coder:7b");
+  const [ollamaModelName, setOllamaModelName] = useState("gpt-oss:20b");
   const [ollamaPulling, setOllamaPulling] = useState(false);
   const [ollamaPullStatus, setOllamaPullStatus] = useState("");
 
@@ -93,7 +93,7 @@ export default function AIConnections() {
       if (!response.ok) throw new Error(data.error || "Gateway connection failed.");
       const list = (data.providers || []) as Provider[];
       setProviders(list);
-      const first = list.find((item) => item.id === "deepseek" && item.configured) || list.find((item) => item.configured);
+      const first = list.find((item) => item.id === "ollama" && item.configured && item.models.includes("gpt-oss:20b")) || list.find((item) => item.id === "deepseek" && item.configured) || list.find((item) => item.configured);
       if (first) { setProvider(first.id); setModel(first.models[0]); }
       setStatus("Connected. " + list.filter((item) => item.configured).length + " AI provider(s) configured on server.");
     } catch (error) { setStatus(error instanceof Error ? error.message : "Could not reach the gateway."); }
@@ -167,7 +167,7 @@ export default function AIConnections() {
         throw new Error(data.error || "AI request failed.");
       }
       if (!response.body) throw new Error("This browser does not support streamed responses.");
-      assistantPlaceholder = "[" + (labels[provider] || provider) + " · " + model + "]\n";
+      assistantPlaceholder = "";
       setMessages((old) => [...old, { role: "aether", text: assistantPlaceholder }]);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -224,7 +224,7 @@ export default function AIConnections() {
   }
 
   const selected = providers.find((item) => item.id === provider);
-  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["llama3.2", "qwen2.5-coder:7b"] : provider === "deepseek" ? ["deepseek-v4-pro", "deepseek-flash"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
+  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["gpt-oss:20b", "llama3.2", "qwen2.5-coder:7b"] : provider === "deepseek" ? ["deepseek-v4-pro", "deepseek-flash"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
 
   return <div className="functional-module">
     <div className="module-intro"><div><span className="eyebrow">AETHER CORE INTELLIGENCE</span><h1>AETHER Chat</h1><p>Your main AI assistant. Choose a connected model, continue conversations with context, and keep recent chat history on this device.</p></div><span className="pill">CORE CHAT</span></div>
@@ -249,12 +249,12 @@ export default function AIConnections() {
       })}</div>
       <div className="chat-controls">
         <label>Provider<select value={provider} onChange={(event) => { setProvider(event.target.value); const found = providers.find((item) => item.id === event.target.value); if (found?.models[0]) setModel(found.models[0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="deepseek">DeepSeek V4</option><option value="ollama">Ollama (local/remote server)</option></select></label>
-        <label>Model<select value={model} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+        <label>Model<select value={model} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item} value={item}>{item === "gpt-oss:20b" ? "AETHER Core" : item}</option>)}</select></label>
       </div>
       {provider === "ollama" && <div className="connection-panel">
         <h3>Ollama model manager</h3>
         <p className="deploy-copy">Download a model directly to your configured Ollama server. Check available disk space first; model files can be large.</p>
-        <label>Model name<input value={ollamaModelName} onChange={(event) => setOllamaModelName(event.target.value)} placeholder="qwen2.5-coder:7b" /></label>
+        <label>Model name<input value={ollamaModelName} onChange={(event) => setOllamaModelName(event.target.value)} placeholder="gpt-oss:20b" /></label>
         <div className="record-actions"><button className="primary-action" onClick={pullOllamaModel} disabled={ollamaPulling || busy}>{ollamaPulling ? "Downloading model..." : "Download model"}</button><button className="secondary-action" onClick={testConnection} disabled={busy || ollamaPulling}>Refresh installed models</button></div>
         <p className="gateway-status">{ollamaPullStatus || "Installed models appear in the Model selector after refreshing the gateway."}</p>
       </div>}
