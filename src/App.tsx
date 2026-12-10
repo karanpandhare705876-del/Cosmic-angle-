@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent } from "react";
 
 type WorkspaceFile = { id: string; name: string; language: string; content: string };
 const starterFiles: WorkspaceFile[] = [
@@ -76,7 +77,7 @@ export default function App() {
     setChecks(null);
   }
 
-  function importProject(event: React.ChangeEvent<HTMLInputElement>) {
+  function importProject(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
