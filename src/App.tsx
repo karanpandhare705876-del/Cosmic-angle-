@@ -252,14 +252,7 @@ export default function App() {
               <a href="https://github.com/karanpandhare705876-del/Cosmic-angle-/actions/workflows/android-apk.yml">View APK build history on GitHub</a>
               <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
             </div>
-          ) : active === "providers" ? <AIConnections /> : (
-            <div className="future-page">
-              <div className="future-heading"><span className="placeholder-icon">⌁</span><h1>AI Provider Connections</h1><span className="pill">CONNECTOR BACKEND PLANNED</span><p>Connect multiple AI services through one secure gateway. AETHER can route tasks by capability, quality, speed, cost, and your permissions.</p></div>
-              <div className="future-grid">{["OpenAI","Google Gemini","Anthropic Claude","OpenAI-compatible APIs","Local models (Ollama)"].map((name) => <article className="future-card" key={name}><strong>{name}</strong><small>Provider adapter planned</small><span>Not connected</span></article>)}</div>
-              <div className="future-note"><strong>Secure connection design</strong><p>API keys will be encrypted on the backend, never stored in browser localStorage or inside the APK. Each provider will have permissions, usage limits, model selection, timeout handling, and disconnect controls. Bring-your-own-key support is planned.</p></div>
-              <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
-            </div>
-          ) : active === "knowledge" ? <KnowledgeHub /> : active === "improve" ? <SelfImprovement /> : (
+          ) : active === "providers" ? <AIConnections />          ) : active === "knowledge" ? <KnowledgeHub /> : active === "improve" ? <SelfImprovement /> : (
 
             <div className="placeholder-panel"><span className="placeholder-icon">{current.icon}</span><h1>{current.label}</h1><span className="pill">PLANNED</span><p>This capability is reserved in the AETHER architecture. It is not implemented yet. We will add it with the required backend, permissions, security controls, and tests.</p><button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button></div>
           )}
