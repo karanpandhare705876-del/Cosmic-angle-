@@ -62,9 +62,11 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
 
   function applySuggestedFile() {
     if (!target || task !== "edit") return;
-    const match = result.match(/\`\`\`(?:[a-zA-Z0-9_-]+)?\\s*\\n([\\s\\S]*?)\\n\`\`\`/);
-    if (!match?.[1]) { setStatus("No complete fenced replacement file was detected. Copy and review the suggestion manually."); return; }
-    onApplyFile(target.id, match[1].replace(/\\n$/, "") + "\\n");
+    const fence = String.fromCharCode(96, 96, 96);
+    const fencePattern = new RegExp(fence + "(?:[a-zA-Z0-9_-]+)?\\s*\\n([\\s\\S]*?)\\n" + fence);
+    const match = result.match(fencePattern);
+    if (!fencePattern.test(result) || !match?.[1]) { setStatus("No complete fenced replacement file was detected. Copy and review the suggestion manually."); return; }
+    onApplyFile(target.id, match[1].replace(/\n$/, "") + "\n");
     setStatus("Reviewed replacement applied to " + target.name + ". Save it in Browser IDE to persist.");
   }
 
