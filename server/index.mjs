@@ -61,7 +61,8 @@ function providerList() {
   return [
     { id: "openai", label: "OpenAI", configured: Boolean(process.env.OPENAI_API_KEY), models: ["gpt-4o-mini", "gpt-4.1-mini"] },
     { id: "gemini", label: "Google Gemini", configured: Boolean(process.env.GEMINI_API_KEY), models: ["gemini-2.0-flash", "gemini-2.5-flash"] },
-    { id: "anthropic", label: "Anthropic Claude", configured: Boolean(process.env.ANTHROPIC_API_KEY), models: ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] }
+    { id: "anthropic", label: "Anthropic Claude", configured: Boolean(process.env.ANTHROPIC_API_KEY), models: ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] },
+    { id: "ollama", label: "Ollama", configured: Boolean(process.env.OLLAMA_BASE_URL && process.env.OLLAMA_MODELS), models: (process.env.OLLAMA_MODELS || "").split(",").map((name) => name.trim()).filter(Boolean).slice(0, 30) }
   ];
 }
 async function askProvider(provider, model, message) {
@@ -85,6 +86,14 @@ async function askProvider(provider, model, message) {
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
         body: JSON.stringify({ model, max_tokens: 1200, messages: [{ role: "user", content: message }] })
       });
+    } else if (provider === "ollama") {
+      const baseUrl = process.env.OLLAMA_BASE_URL;
+      if (!baseUrl || !/^https?:\\/\\//i.test(baseUrl)) throw new Error("Ollama is not configured. Set OLLAMA_BASE_URL on the server.");
+      response = await fetch(baseUrl.replace(/\\/+$/, "") + "/api/chat", {
+        method: "POST", signal: controller.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages: [{ role: "user", content: message }], stream: false })
+      });
     } else if (provider === "gemini") {
       const key = process.env.GEMINI_API_KEY;
       if (!key) throw new Error("Gemini provider is not configured on the server.");
@@ -106,8 +115,7 @@ async function askProvider(provider, model, message) {
     let text = "";
     if (provider === "openai") text = data?.choices?.[0]?.message?.content || "";
     if (provider === "anthropic") text = Array.isArray(data?.content) ? data.content.filter((part) => part.type === "text").map((part) => part.text).join("\n") : "";
-    if (provider === "gemini") text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n") || "";
-    if (!text) throw new Error("The provider returned no text response.");
+    if (provider === "gemini") text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n") || "";\n    if (provider === "ollama") text = data?.message?.content || "";\n    if (!text) throw new Error("The provider returned no text response.");
     return text;
   } finally {
     clearTimeout(timeout);
