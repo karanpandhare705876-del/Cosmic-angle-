@@ -254,8 +254,9 @@ const server = createServer(async (req, res) => {
         if (body.confirmed !== true) return json(res, 400, { error: "Confirm this remote execution task before starting it." });
         if (!task || task.length > 4000) return json(res, 400, { error: "Task must contain 1–4,000 characters." });
         const files = validateProjectFiles(body.files);
-        const result = await dispatchIntegration("docker", { task, project: safeProjectId(body.project), files, policy: { non_root: true, read_only_root: true, network: "disabled_by_default", cpu_limit: "2", memory_mb: 2048, timeout_seconds: 300, no_host_mounts: true } }, 30_000);
-        return json(res, 202, { status: "accepted", engine: "Docker execution worker", result });
+        const backend = body.backend === "daytona" ? "daytona" : body.backend === "firecracker" ? "firecracker" : "docker";
+        const result = await dispatchIntegration(backend, { task, project: safeProjectId(body.project), files, policy: { non_root: true, read_only_root: true, network: "disabled_by_default", cpu_limit: "2", memory_mb: 2048, timeout_seconds: 300, no_host_mounts: true } }, 30_000);
+        return json(res, 202, { status: "accepted", engine: backend === "daytona" ? "Daytona sandbox bridge" : backend === "firecracker" ? "Firecracker worker bridge" : "Docker execution worker", result });
       }
 
       if (req.method === "POST" && url.pathname === "/api/automation/appium/sessions") {
