@@ -88,8 +88,8 @@ async function askProvider(provider, model, message) {
       });
     } else if (provider === "ollama") {
       const baseUrl = process.env.OLLAMA_BASE_URL;
-      if (!baseUrl || !/^https?:\\/\\//i.test(baseUrl)) throw new Error("Ollama is not configured. Set OLLAMA_BASE_URL on the server.");
-      response = await fetch(baseUrl.replace(/\\/+$/, "") + "/api/chat", {
+      if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new Error("Ollama is not configured. Set OLLAMA_BASE_URL on the server.");
+      response = await fetch(baseUrl.replace(/\/+$/, "") + "/api/chat", {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model, messages: [{ role: "user", content: message }], stream: false })
