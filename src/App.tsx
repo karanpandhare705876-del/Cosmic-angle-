@@ -1,26 +1,125 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+type WorkspaceFile = { id: string; name: string; language: string; content: string };
+const starterFiles: WorkspaceFile[] = [
+  { id: "index", name: "index.html", language: "html", content: "<!doctype html>\n<html>\n  <head><title>My AETHER project</title></head>\n  <body>\n    <h1>Hello, AETHER!</h1>\n    <p>Your first project is ready.</p>\n  </body>\n</html>\n" },
+  { id: "style", name: "style.css", language: "css", content: "body {\n  font-family: system-ui, sans-serif;\n  padding: 2rem;\n  background: #101827;\n  color: #eaf0ff;\n}\n" },
+  { id: "script", name: "script.js", language: "javascript", content: "const message = 'AETHER workspace is ready';\nconsole.log(message);\n" },
+  { id: "readme", name: "README.md", language: "markdown", content: "# My first project\n\nCreated inside the AETHER browser workspace.\n" }
+];
 
 const sections = [
-  { id: "overview", label: "Overview", icon: "◈", status: "Active foundation" },
-  { id: "workspace", label: "Browser IDE", icon: "⌘", status: "Planned" },
-  { id: "agent", label: "AI Coding Agent", icon: "✳", status: "Planned" },
-  { id: "verification", label: "Code Verification", icon: "✓", status: "Planned" },
-  { id: "projects", label: "Projects & Files", icon: "▤", status: "Planned" },
-  { id: "intelligence", label: "Intelligence Modules", icon: "◎", status: "Planned" },
-  { id: "security", label: "Security Center", icon: "⬡", status: "Planned" },
-  { id: "deploy", label: "Deployment", icon: "↗", status: "Planned" }
+  { id: "overview", label: "Overview", icon: "◈" },
+  { id: "workspace", label: "Browser IDE", icon: "⌘" },
+  { id: "agent", label: "AI Coding Agent", icon: "✳" },
+  { id: "verification", label: "Code Verification", icon: "✓" },
+  { id: "projects", label: "Projects & Files", icon: "▤" },
+  { id: "intelligence", label: "Intelligence Modules", icon: "◎" },
+  { id: "security", label: "Security Center", icon: "⬡" },
+  { id: "deploy", label: "Deployment", icon: "↗" }
 ] as const;
 
 type SectionId = typeof sections[number]["id"];
 
+function loadFiles(): WorkspaceFile[] {
+  try {
+    const saved = localStorage.getItem("aether-workspace-files");
+    if (saved) {
+      const parsed = JSON.parse(saved) as WorkspaceFile[];
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch { /* Use the starter workspace if browser storage is unavailable. */ }
+  return starterFiles;
+}
+
 export default function App() {
   const [active, setActive] = useState<SectionId>("overview");
+  const [files, setFiles] = useState<WorkspaceFile[]>(loadFiles);
+  const [selectedId, setSelectedId] = useState("index");
+  const [draft, setDraft] = useState("");
+  const [newName, setNewName] = useState("");
+  const [notice, setNotice] = useState("Workspace ready");
+  const [checks, setChecks] = useState<string[] | null>(null);
   const current = sections.find((item) => item.id === active)!;
+  const selected = files.find((file) => file.id === selectedId) ?? files[0];
+
+  useEffect(() => {
+    try { localStorage.setItem("aether-workspace-files", JSON.stringify(files)); }
+    catch { setNotice("Browser storage is full or unavailable. Download your work to keep a copy."); }
+  }, [files]);
+
+  useEffect(() => { setDraft(selected?.content ?? ""); setChecks(null); }, [selectedId]);
+  const dirty = Boolean(selected && draft !== selected.content);
+  const totalLines = useMemo(() => draft.split("\n").length, [draft]);
+
+  function saveFile() {
+    if (!selected) return;
+    setFiles((old) => old.map((file) => file.id === selected.id ? { ...file, content: draft } : file));
+    setNotice(`Saved ${selected.name} on this device`);
+    setChecks(null);
+  }
+
+  function createFile() {
+    const name = newName.trim();
+    if (!name || /[\\/]/.test(name) || files.some((file) => file.name === name)) {
+      setNotice("Enter a unique file name without / or \\");
+      return;
+    }
+    const id = `file-${Date.now()}`;
+    const extension = name.split(".").pop()?.toLowerCase() ?? "text";
+    const language = ({ js: "javascript", ts: "typescript", html: "html", css: "css", md: "markdown", json: "json" } as Record<string, string>)[extension] ?? "text";
+    setFiles((old) => [...old, { id, name, language, content: "" }]);
+    setSelectedId(id);
+    setNewName("");
+    setNotice(`Created ${name}`);
+    setActive("workspace");
+  }
+
+  function downloadFile() {
+    if (!selected) return;
+    const blob = new Blob([draft], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = selected.name;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setNotice(`Downloaded ${selected.name}`);
+  }
+
+  function runChecks() {
+    const stack: string[] = [];
+    const pairs: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+    let quote = "";
+    let escaped = false;
+    let error = "";
+    for (let i = 0; i < draft.length; i++) {
+      const char = draft[i];
+      if (quote) {
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === quote) quote = "";
+        continue;
+      }
+      if (char === "\"" || char === "'" || char === "`") { quote = char; continue; }
+      if (char === "(" || char === "[" || char === "{") stack.push(char);
+      else if (pairs[char]) {
+        if (stack.pop() !== pairs[char]) { error = `Unexpected closing bracket: ${char}`; break; }
+      }
+    }
+    const findings = error ? [`Issue: ${error}`] : stack.length ? [`Issue: missing closing bracket for ${stack[stack.length - 1]}`] : ["Bracket structure looks balanced."];
+    if (quote) findings.push("Review: a string may be missing its closing quote.");
+    if (/\beval\s*\(/.test(draft)) findings.push("Security review: eval() detected. Avoid running untrusted code.");
+    if (/TODO|FIXME/.test(draft)) findings.push("Reminder: TODO/FIXME marker found.");
+    if (!error && !stack.length && !quote && !/\beval\s*\(/.test(draft)) findings.push("No basic text-level issues detected.");
+    setChecks(findings);
+    setNotice("Basic preflight checks completed — not a compiler or runtime test");
+  }
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#" onClick={() => setActive("overview")}>
+        <a className="brand" href="#overview" onClick={() => setActive("overview")}>
           <span className="brand-mark">A</span><span><strong>AETHER</strong><small>UNIVERSAL INTELLIGENCE</small></span>
         </a>
         <div className="nav-label">WORKSPACE</div>
@@ -29,31 +128,41 @@ export default function App() {
             <span className="nav-icon">{item.icon}</span>{item.label}
           </button>
         ))}</nav>
-        <div className="sidebar-foot"><span className="status-dot" /> FOUNDATION BUILD <small>v0.1.0</small></div>
+        <div className="sidebar-foot"><span className="status-dot" /> LOCAL WORKSPACE <small>v0.2.0 · MVP</small></div>
       </aside>
 
       <main className="main">
         <header className="topbar"><span>UNIVERSAL INTELLIGENCE PLATFORM</span><span className="topbar-right">COSMIC ANGLE <i>•</i> DEVELOPMENT</span></header>
         <section className="content">
           <div className="eyebrow">AETHER / {current.label.toUpperCase()}</div>
-          <div className="hero">
-            <div><h1>{active === "overview" ? "One workspace. Boundless intelligence." : current.label}</h1>
-              <p>{active === "overview" ? "A modular foundation for building, learning, creating, and verifying—across devices." : "This capability is part of the AETHER roadmap and will be implemented in a dedicated milestone."}</p>
+          {active === "workspace" || active === "projects" ? (
+            <div className="ide-shell">
+              <div className="ide-heading"><div><h1>{active === "workspace" ? "Browser IDE" : "Projects & Files"}</h1><p>Your first local project workspace. Changes are saved in this browser on this device.</p></div><span className="pill">LOCAL MVP</span></div>
+              <div className="ide-toolbar"><span className="workspace-path">⌂ / my-first-project / {selected?.name ?? "no-file"}</span><span className={dirty ? "dirty-label" : "saved-label"}>{dirty ? "● UNSAVED CHANGES" : "● SAVED"}</span></div>
+              <div className="ide-layout">
+                <aside className="file-panel"><div className="file-panel-title">EXPLORER <span>{files.length} FILES</span></div>
+                  {files.map((file) => <button key={file.id} className={file.id === selectedId ? "file-row selected" : "file-row"} onClick={() => setSelectedId(file.id)}><span>▤</span>{file.name}</button>)}
+                  <div className="new-file"><input aria-label="New file name" value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="new-file.js" onKeyDown={(event) => event.key === "Enter" && createFile()} /><button onClick={createFile} aria-label="Create file">+</button></div>
+                  <button className="reset-link" onClick={() => { setFiles(starterFiles); setSelectedId("index"); setNotice("Starter project restored"); }}>Restore starter files</button>
+                </aside>
+                <div className="editor-panel"><div className="editor-tab"><span>●</span> {selected?.name ?? "Select a file"} <small>{selected?.language}</small></div>
+                  <textarea className="code-editor" aria-label="Code editor" spellCheck={false} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Start writing your code..." />
+                  <div className="editor-status"><span>Ln {totalLines}</span><span>{draft.length} characters</span><span>{selected?.language ?? "text"}</span></div>
+                  <div className="editor-actions"><button className="primary-action" onClick={saveFile} disabled={!selected || !dirty}>Save changes</button><button className="secondary-action" onClick={downloadFile} disabled={!selected}>Download file</button><button className="secondary-action" onClick={runChecks}>Basic checks</button></div>
+                  {checks && <div className="check-results"><strong>Preflight report</strong>{checks.map((item, index) => <p key={index}>{item}</p>)}<small>These are basic text checks only. They do not prove the code compiles, runs, or is secure.</small></div>}
+                </div>
+              </div>
+              <div className="notice-bar"><span className="status-dot" />{notice}</div>
             </div>
-            <div className="orb" aria-hidden="true"><div className="orb-core" /></div>
-          </div>
-
-          {active === "overview" ? <>
-            <div className="section-heading"><div><span className="eyebrow">SYSTEM MAP</span><h2>Core environments</h2></div><span className="pill">FOUNDATION PHASE</span></div>
-            <div className="module-grid">
-              {sections.slice(1).map((item, index) => <button className="module-card" key={item.id} onClick={() => setActive(item.id)}>
-                <span className="module-icon">{item.icon}</span><span className="module-number">0{index + 1}</span>
-                <strong>{item.label}</strong><small>{item.status}</small><span className="card-arrow">↗</span>
-              </button>)}
-            </div>
-            <div className="roadmap-panel"><div><span className="eyebrow">BUILD PRINCIPLE</span><h2>Plan → Build → Verify → Improve</h2><p>Static checks and runtime tests will be reported separately. No feature will be marked complete without evidence.</p></div><div className="roadmap-badge">01 <small>FOUNDATION</small></div></div>
-          </> : <div className="placeholder-panel"><span className="placeholder-icon">{current.icon}</span><h2>{current.label}</h2><span className="pill">{current.status.toUpperCase()}</span><p>This section is reserved in the architecture. Its implementation will be added with its required backend, permissions, security controls, and tests.</p><button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button></div>}
-          <footer> AETHER © 2026 <span>BUILDING WITH CLARITY · VERIFY BEFORE TRUST</span></footer>
+          ) : active === "overview" ? <>
+            <div className="hero"><div><h1>One workspace. Boundless intelligence.</h1><p>A modular foundation for building, learning, creating, and verifying—across devices.</p></div><div className="orb" aria-hidden="true"><div className="orb-core" /></div></div>
+            <div className="section-heading"><div><span className="eyebrow">SYSTEM MAP</span><h2>Core environments</h2></div><span className="pill">MVP PHASE</span></div>
+            <div className="module-grid">{sections.slice(1).map((item, index) => <button className="module-card" key={item.id} onClick={() => setActive(item.id)}><span className="module-icon">{item.icon}</span><span className="module-number">0{index + 1}</span><strong>{item.label}</strong><small>{item.id === "workspace" || item.id === "projects" ? "Working local MVP" : "Planned capability"}</small><span className="card-arrow">↗</span></button>)}</div>
+            <div className="roadmap-panel"><div><span className="eyebrow">FIRST WORKING CAPABILITY</span><h2>Create · Edit · Save · Download</h2><p>Open Browser IDE to work with starter files. Your edits persist in this browser; no cloud sync or code execution is enabled yet.</p></div><button className="primary-action" onClick={() => setActive("workspace")}>Open workspace →</button></div>
+          </> : (
+            <div className="placeholder-panel"><span className="placeholder-icon">{current.icon}</span><h1>{current.label}</h1><span className="pill">PLANNED</span><p>This capability is reserved in the AETHER architecture. It is not implemented yet. We will add it with the required backend, permissions, security controls, and tests.</p><button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button></div>
+          )}
+          <footer>AETHER © 2026 <span>BUILDING WITH CLARITY · VERIFY BEFORE TRUST</span></footer>
         </section>
       </main>
     </div>
