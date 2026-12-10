@@ -381,6 +381,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "HEAD") return res.end();
     createReadStream(filePath).pipe(res);
   } catch (error) {
+    if (res.destroyed) return;
     const status = Number(error?.status) || (String(error?.message).includes("too large") ? 413 : 500);
     json(res, status, { error: status === 500 ? "Gateway request failed. Check server logs without exposing secrets." : error.message });
   }
