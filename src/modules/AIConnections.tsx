@@ -18,12 +18,23 @@ export default function AIConnections() {
   const [gatewayUrl, setGatewayUrl] = useState(() => localStorage.getItem(URL_KEY) || window.location.origin);
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || "");
   const [providers, setProviders] = useState<Provider[]>([]);
-  const [provider, setProvider] = useState("openai");
-  const [model, setModel] = useState("gpt-4o-mini");
+  const [provider, setProvider] = useState("deepseek");
+  const [model, setModel] = useState("deepseek-v4-pro");
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(loadChat);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Gateway not tested yet.");
+
+  useEffect(() => {
+    try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-50))); }
+    catch { setStatus("Chat is available, but local conversation history could not be saved."); }
+  }, [messages]);
+
+  function clearConversation() {
+    setMessages([]);
+    try { localStorage.removeItem(CHAT_KEY); } catch { /* Local history may be unavailable. */ }
+    setStatus("Conversation cleared from this browser.");
+  }
 
   function baseUrl() { return gatewayUrl.trim().replace(/\/+$/, ""); }
   function saveConnection() {
