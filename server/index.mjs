@@ -38,6 +38,9 @@ function rateLimit(req) {
 function applyCors(req, res) {
   const origin = req.headers.origin;
   if (!origin) return true;
+  const forwardedProto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0].trim();
+  const requestOrigin = `${forwardedProto}://${req.headers.host}`;
+  if (origin === requestOrigin) return true;
   if (allowedOrigins.length && !allowedOrigins.includes(origin)) return false;
   if (!allowedOrigins.length) return false;
   res.setHeader("Access-Control-Allow-Origin", origin);
@@ -116,6 +119,7 @@ const server = createServer(async (req, res) => {
     if (!applyCors(req, res)) return json(res, 403, { error: "Origin not allowed." });
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    if (req.method === "GET" && url.pathname === "/healthz") return json(res, 200, { status: "ok" });
     if (url.pathname.startsWith("/api/")) {
       if (!authorized(req)) return json(res, accessToken ? 401 : 503, { error: accessToken ? "Invalid AETHER gateway token." : "Gateway is not configured. Set AETHER_API_TOKEN on the server." });
       if (!rateLimit(req)) return json(res, 429, { error: "Rate limit reached. Try again in one minute." });
