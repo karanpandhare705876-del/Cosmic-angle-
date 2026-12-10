@@ -58,13 +58,31 @@ async function readBody(req, maxBytes = 32_000) {
   }
   return JSON.parse(raw || "{}");
 }
-function providerList() {
+async function providerList() {
+  const ollamaBase = String(process.env.OLLAMA_BASE_URL || "").trim().replace(/\\/+$/, "");
+  const configuredOllamaModels = (process.env.OLLAMA_MODELS || "").split(",").map((name) => name.trim()).filter(Boolean).slice(0, 30);
+  let ollamaModels = configuredOllamaModels;
+  let ollamaReachable = false;
+  if (ollamaBase && /^https?:\\/\\//i.test(ollamaBase)) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const response = await fetch(ollamaBase + "/api/tags", { signal: controller.signal });
+      if (response.ok) {
+        const data = await response.json().catch(() => ({}));
+        const discovered = Array.isArray(data.models) ? data.models.map((item) => String(item?.name || "").trim()).filter(Boolean).slice(0, 30) : [];
+        if (discovered.length) ollamaModels = discovered;
+        ollamaReachable = true;
+      }
+    } catch { /* Report Ollama as unavailable; never pretend it is connected. */ }
+    finally { clearTimeout(timer); }
+  }
   return [
     { id: "openai", label: "OpenAI", configured: Boolean(process.env.OPENAI_API_KEY), models: ["gpt-4o-mini", "gpt-4.1-mini"] },
     { id: "gemini", label: "Google Gemini", configured: Boolean(process.env.GEMINI_API_KEY), models: ["gemini-2.0-flash", "gemini-2.5-flash"] },
     { id: "anthropic", label: "Anthropic Claude", configured: Boolean(process.env.ANTHROPIC_API_KEY), models: ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] },
     { id: "deepseek", label: "DeepSeek", configured: Boolean(process.env.DEEPSEEK_API_KEY), models: ["deepseek-v4-pro", "deepseek-flash"] },
-    { id: "ollama", label: "Ollama", configured: Boolean(process.env.OLLAMA_BASE_URL && process.env.OLLAMA_MODELS), models: (process.env.OLLAMA_MODELS || "").split(",").map((name) => name.trim()).filter(Boolean).slice(0, 30) }
+    { id: "ollama", label: "Ollama", configured: ollamaReachable && ollamaModels.length > 0, models: ollamaModels }
   ];
 }
 async function askProvider(provider, model, messages, requestSignal, onDelta, userMemory = "") {
@@ -227,8 +245,8 @@ const server = createServer(async (req, res) => {
     if (url.pathname.startsWith("/api/")) {
       if (!authorized(req)) return json(res, accessToken ? 401 : 503, { error: accessToken ? "Invalid AETHER gateway token." : "Gateway is not configured. Set AETHER_API_TOKEN on the server." });
       if (!rateLimit(req)) return json(res, 429, { error: "Rate limit reached. Try again in one minute." });
-      if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { status: "ok", service: "AETHER AI Gateway", providers: providerList().filter((p) => p.configured).length });
-      if (req.method === "GET" && url.pathname === "/api/providers") return json(res, 200, { providers: providerList() });
+      if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { status: "ok", service: "AETHER AI Gateway", providers: (await providerList()).filter((p) => p.configured).length });
+      if (req.method === "GET" && url.pathname === "/api/providers") return json(res, 200, { providers: await providerList() });
 
       if (req.method === "GET" && url.pathname === "/api/integrations/health") return json(res, 200, { integrations: await integrationHealth() });
       if (req.method === "POST" && url.pathname === "/api/automation/browser/tasks") {
@@ -355,7 +373,7 @@ const server = createServer(async (req, res) => {
         const provider = String(body.provider || "");
         const model = String(body.model || "");
         const message = String(body.message || "").trim();
-        const selected = providerList().find((item) => item.id === provider);
+        const selected = (await providerList()).find((item) => item.id === provider);
         if (!selected || !selected.models.includes(model)) return json(res, 400, { error: "Choose a supported provider and model." });
         if (!message || message.length > 12_000) return json(res, 400, { error: "Message must contain 1–12,000 characters." });
         const supplied = Array.isArray(body.messages) ? body.messages.slice(-20) : [{ role: "user", content: message }];
