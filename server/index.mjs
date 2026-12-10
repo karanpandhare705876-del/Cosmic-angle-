@@ -325,7 +325,8 @@ const server = createServer(async (req, res) => {
       if (req.method === "GET" && url.pathname === "/api/openhands/health") {
         const base = String(process.env.OPENHANDS_AGENT_SERVER_URL || "").replace(/\/+$/, "");
         const key = process.env.OPENHANDS_SESSION_API_KEY || "";
-        if (!base || !key) return json(res, 200, { configured: false, status: "not_configured" });
+        const sharedWorkspace = process.env.OPENHANDS_SHARED_WORKSPACE === "true";
+        if (!base || !key || !sharedWorkspace) return json(res, 200, { configured: false, status: "not_configured", reason: !sharedWorkspace ? "A shared workspace volume must be explicitly configured." : undefined });
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8_000);
         try {
@@ -336,6 +337,7 @@ const server = createServer(async (req, res) => {
       if (req.method === "POST" && url.pathname === "/api/openhands/tasks") {
         const base = String(process.env.OPENHANDS_AGENT_SERVER_URL || "").replace(/\/+$/, "");
         const sessionKey = process.env.OPENHANDS_SESSION_API_KEY || "";
+        if (process.env.OPENHANDS_SHARED_WORKSPACE !== "true") return json(res, 503, { error: "OpenHands needs an explicitly configured shared workspace volume mounted at the same path on the AETHER gateway and Agent Server." });
         const llmKey = process.env.OPENHANDS_LLM_API_KEY || process.env.DEEPSEEK_API_KEY || "";
         const model = process.env.OPENHANDS_LLM_MODEL || "deepseek/deepseek-v4-pro";
         const llmBase = process.env.OPENHANDS_LLM_BASE_URL || (process.env.DEEPSEEK_API_KEY ? "https://api.deepseek.com" : "");
