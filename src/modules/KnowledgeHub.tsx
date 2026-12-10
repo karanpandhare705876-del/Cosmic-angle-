@@ -78,7 +78,7 @@ export default function KnowledgeHub() {
 
   async function analyseKnowledge() {
     const token = sessionStorage.getItem(TOKEN_KEY) || "";
-    const gateway = (localStorage.getItem(URL_KEY) || window.location.origin).replace(/\\/+$/, "");
+    const gateway = (localStorage.getItem(URL_KEY) || window.location.origin).replace(/\/+$/, "");
     if (!token) { setNotice("Open AI Connections, save your gateway token for this session, and test the connection first."); return; }
     const chosen = items.filter((item) => scope === "verified" ? item.status === "verified" : true).slice(0, 12);
     if (!chosen.length) { setNotice("There are no knowledge records in the selected scope."); return; }
