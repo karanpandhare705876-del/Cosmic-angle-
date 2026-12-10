@@ -54,7 +54,7 @@ export default function AIConnections() {
       const response = await fetch(baseUrl() + "/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token.trim() },
-        body: JSON.stringify({ provider, model, message: text })
+        body: JSON.stringify({ provider, model, message: text, messages: [...messages.slice(-18), { role: "you" as const, text }].map((item) => ({ role: item.role === "you" ? "user" : "assistant", content: item.text })) })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "AI request failed.");
@@ -68,7 +68,7 @@ export default function AIConnections() {
   }
 
   const selected = providers.find((item) => item.id === provider);
-  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["llama3.2", "qwen2.5-coder:7b"] : provider === "deepseek" ? ["deepseek-v4-pro", "deepseek-v4-flash"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
+  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["llama3.2", "qwen2.5-coder:7b"] : provider === "deepseek" ? ["deepseek-v4-pro", "deepseek-flash"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
 
   return <div className="functional-module">
     <div className="module-intro"><div><span className="eyebrow">SECURE SERVER-SIDE PROVIDER GATEWAY</span><h1>AI Connections</h1><p>Connect AETHER to supported AI providers through your own backend. Provider API keys stay on the server; the browser receives only the AI response.</p></div><span className="pill">GATEWAY MVP</span></div>
