@@ -248,6 +248,39 @@ const server = createServer(async (req, res) => {
       if (!rateLimit(req)) return json(res, 429, { error: "Rate limit reached. Try again in one minute." });
       if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { status: "ok", service: "AETHER AI Gateway", providers: (await providerList()).filter((p) => p.configured).length });
       if (req.method === "GET" && url.pathname === "/api/providers") return json(res, 200, { providers: await providerList() });
+      if (req.method === "POST" && url.pathname === "/api/ollama/pull") {
+        const base = String(process.env.OLLAMA_BASE_URL || "").trim().replace(/\/+$/, "");
+        if (!base || !/^https?:\/\//i.test(base)) return json(res, 503, { error: "Ollama is not configured on the AETHER server." });
+        const body = await readBody(req, 4096);
+        const model = String(body.model || "").trim();
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/.test(model) || model.includes("..") || model.endsWith("/")) return json(res, 400, { error: "Enter a valid Ollama model name, such as llama3.2 or qwen2.5-coder:7b." });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 20 * 60_000);
+        const abortOnDisconnect = () => { if (!res.writableEnded) controller.abort(); };
+        res.on("close", abortOnDisconnect);
+        try {
+          const upstream = await fetch(base + "/api/pull", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: model, stream: true }) });
+          if (!upstream.ok || !upstream.body) {
+            const detail = await upstream.text().catch(() => "");
+            return json(res, upstream.status === 404 ? 404 : 502, { error: "Ollama could not start the model download.", detail: detail.slice(0, 300) });
+          }
+          res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Accel-Buffering": "no" });
+          const reader = upstream.body.getReader();
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              if (res.destroyed) { controller.abort(); break; }
+              if (!res.write(Buffer.from(value))) await new Promise((resolveDrain) => res.once("drain", resolveDrain));
+            }
+          } finally { reader.releaseLock(); }
+          if (!res.destroyed) res.end();
+        } catch (error) {
+          if (!res.headersSent) return json(res, 502, { error: error?.name === "AbortError" ? "Ollama model download timed out or was cancelled." : "Ollama model download failed." });
+          if (!res.destroyed) res.end(JSON.stringify({ error: "Ollama model download stream interrupted." }) + "\n");
+        } finally { clearTimeout(timer); res.off("close", abortOnDisconnect); }
+        return;
+      }
 
       if (req.method === "GET" && url.pathname === "/api/integrations/health") return json(res, 200, { integrations: await integrationHealth() });
       if (req.method === "POST" && url.pathname === "/api/automation/browser/tasks") {
