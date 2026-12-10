@@ -394,8 +394,9 @@ Candidates such as DroidRun/Mobilerun, MobileUse, mobile-harness, OpenHands, Ope
 AETHER must be a single mobile-first assistant that can operate approved mobile apps, browsers and computers, and autonomously create, edit, verify, build and package other software projects—including applications similar to chat assistants, websites, games and Android apps.
 
 ## 41. Selected open-source integration stack
-- **Ollama:** model inference adapter already added to the AETHER gateway; runtime configuration and live verification remain outstanding.
-- **OpenHands (MIT):** primary candidate coding-agent runtime, hosted remotely behind an AETHER-owned adapter.
+- **DeepSeek V4:** server-side cloud model adapter added to AETHER for `deepseek-v4-pro` and `deepseek-v4-flash`; API-key configuration and live runtime verification remain outstanding. Keep inference remote for Android; do not download large model weights onto the phone.
+- **Ollama:** optional local/remote model inference adapter already added to the AETHER gateway; runtime configuration and live verification remain outstanding.
+- **OpenHands Software Agent SDK / Agent Server:** primary remote coding-agent runtime. AETHER now has an authenticated server-side task-start adapter and health check; live Agent Server deployment, workspace sync, event streaming, cancellation, diff/artifact return and runtime verification remain outstanding. Run it in a disposable isolated worker, never on the public UI server.
 - **Browser Use (MIT) + Playwright (Apache-2.0):** browser agent for natural-language web workflows plus deterministic browser control and end-to-end tests.
 - **Mobilerun (MIT):** primary candidate for natural-language physical Android/iOS automation; its physical-device setup may require ADB and a Portal/accessibility companion.
 - **Appium (Apache-2.0):** supporting cross-platform app automation and repeatable mobile QA, not a substitute for an LLM reasoning agent.
