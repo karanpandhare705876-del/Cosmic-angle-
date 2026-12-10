@@ -354,3 +354,33 @@ Never collapse these states into a generic “complete” label. Static analysis
 
 ## Relationship to existing AETHER repository
 This document is the umbrella master blueprint. Existing implementation modules and roadmap documents remain the implementation record. New work should map to the relevant existing subsystem and extend it rather than creating duplicate engines. The current repository state must be inspected before each implementation change.
+
+---
+
+# PART 10 – OPEN-SOURCE ADOPTION & MODULAR HYBRID INTEGRATION
+
+## 36. AETHER Open-Source Integration Architecture
+AETHER will selectively adopt proven open-source projects through documented APIs, SDKs, adapters, or maintained forks rather than blindly copying unrelated applications. AETHER owns its central identity, orchestration, permission model, user experience, memory, and security policy.
+
+- Integrate replaceable AI coding agents, mobile automation, browser/computer control, runtimes, build systems, storage engines, and specialist tools.
+- Use AETHER-owned adapter contracts and a capability registry; external agents are workers, not independent product identities or policy authorities.
+- Replace permitted upstream product names, logos, icons, splash screens, default avatars, themes, navigation, chat labels, onboarding, and user-facing copy with AETHER branding.
+- Preserve legally required copyright notices, license texts, NOTICE files, attribution, patent notices, source-disclosure obligations, and third-party acknowledgements. Do not claim upstream authorship or endorsement.
+- Track upstream repository, pinned version/commit, SPDX license, modifications, dependencies, security advisories, provenance, SBOM, and update/rollback plan.
+- Prefer API/service or SDK integration when possible; fork only when necessary; keep upstream changes reviewable and isolated from AETHER-specific branding.
+- Require license, trademark, dependency, security, data-flow, and resource-use review before adoption or distribution.
+
+## 37. Universal Device Control & Autonomous Creation
+- Provide permission-scoped Android, browser, and computer automation through replaceable adapters; respect OS permissions and user-visible consent.
+- Enable AETHER to create/import projects, understand repositories, edit multiple files, run tests, debug, build, package, and prepare deployment of websites, apps, games, and software.
+- Route coding and build workloads to isolated cloud or trusted-computer workers when local hardware is insufficient.
+- Require reviewable diffs, independent verification, explicit approval for destructive/privileged/production actions, and rollback for AETHER self-development.
+
+## 38. Lightweight Android + Cloud/Edge Hybrid Operation
+- Target low-resource Android devices, including a 4 GB RAM / 64 GB storage profile, with a lightweight AETHER PWA/client and no mandatory external IDE, terminal, compiler toolchain, or large local model.
+- Keep heavy reasoning, coding agents, compilers, test runners, game engines, and large model inference on secure remote workers where practical.
+- Use on-demand modules, bounded caches, incremental/resumable sync, selective downloads, storage quotas, and optional offline drafts/basic functions.
+- Clearly disclose network-dependent functions; do not promise full offline autonomous development on constrained hardware.
+
+## 39. Open-Source Candidate Evaluation & Adoption Gate
+Candidates such as DroidRun/Mobilerun, MobileUse, mobile-harness, OpenHands, OpenCode/ACP-compatible agents, and scrcpy are evaluation candidates only. Each must pass current license, maintenance, API, Android compatibility, security, resource, privacy, and integration checks before selection. See `docs/OPEN_SOURCE_INTEGRATION_ARCHITECTURE.md` for the adapter contracts, white-label rules, candidate matrix, security gates, phases, and acceptance criteria.
