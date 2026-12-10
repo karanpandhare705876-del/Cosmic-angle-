@@ -94,7 +94,18 @@ This does not mean a model can safely or reliably change its live production cod
 - Offer limited offline functions such as cached conversations/project metadata and local drafts; clearly show which actions require a network or remote worker.
 - Do not promise that full autonomous development works offline on a 4 GB phone. Local model use is optional and hardware-dependent.
 
-## 7. Candidate projects: evaluation queue, not automatic adoption
+## 7. First integration milestone: Ollama provider adapter
+
+**Status:** Integrated in the AETHER AI gateway as an optional provider adapter; runtime connection remains deployment-configured and must be tested against a reachable Ollama server.
+
+- AETHER calls the Ollama `/api/chat` endpoint from its server gateway. The browser never connects directly to the model runtime.
+- Configure `OLLAMA_BASE_URL` and a comma-separated `OLLAMA_MODELS` allowlist as server environment variables. The gateway exposes only those configured model names.
+- Ollama can run on a trusted computer or cloud/remote host; do not install the model runtime or download large model weights onto the user's 4 GB Android phone.
+- Keep the Ollama endpoint private or protected by network controls. Do not expose an unauthenticated Ollama port to the public internet.
+- This first adapter uses non-streaming chat responses. Streaming, model discovery, tool calling, task routing and model-specific capability checks are future enhancements.
+- The adapter is a backend integration, not a full Ollama source-code fork or a claim that the Ollama runtime is embedded in the AETHER APK.
+
+## 8. Candidate projects: evaluation queue, not automatic adoption
 
 Candidates must be rechecked against their current upstream repository before adoption. Current discovery examples:
 
