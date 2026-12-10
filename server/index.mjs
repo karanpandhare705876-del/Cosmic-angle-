@@ -313,6 +313,7 @@ const server = createServer(async (req, res) => {
         if (!base || !sessionKey) return json(res, 503, { error: "OpenHands Agent Server is not configured. Set OPENHANDS_AGENT_SERVER_URL and OPENHANDS_SESSION_API_KEY." });
         if (!llmKey) return json(res, 503, { error: "Set OPENHANDS_LLM_API_KEY or DEEPSEEK_API_KEY on the AETHER server." });
         const body = await readBody(req);
+        if (body.confirmed !== true) return json(res, 400, { error: "Explicitly confirm this OpenHands coding task before starting it." });
         const project = safeProjectId(body.project);
         const task = String(body.task || "").trim();
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(project)) return json(res, 400, { error: "Project ID may contain only letters, numbers, underscores and hyphens." });
