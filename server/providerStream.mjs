@@ -28,6 +28,11 @@ function parseEventBlock(provider, block, onDelta) {
   if (!payload || payload === "[DONE]") return "";
   let event;
   try { event = JSON.parse(payload); } catch { return ""; }
+  const providerError = event?.error?.message
+    || event?.error?.error
+    || (typeof event?.error === "string" ? event.error : "")
+    || (event?.type === "error" && typeof event?.message === "string" ? event.message : "");
+  if (providerError) throw new Error(String(providerError).slice(0, 400));
   const delta = readDelta(provider, event);
   if (delta) onDelta(delta);
   return delta;
