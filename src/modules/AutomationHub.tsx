@@ -19,9 +19,9 @@ export default function AutomationHub({ projectName, files }: Props) {
   const [status, setStatus] = useState("Connect to the AETHER gateway to inspect available automation workers.");
   const [result, setResult] = useState("");
 
-  const base = gatewayUrl.trim().replace(/\\/+$/, "");
+  const base = gatewayUrl.trim().replace(/\/+$/, "");
   function save() {
-    if (!/^https?:\\/\\//i.test(base)) { setStatus("Enter a valid AETHER gateway URL."); return false; }
+    if (!/^https?:\/\//i.test(base)) { setStatus("Enter a valid AETHER gateway URL."); return false; }
     localStorage.setItem(GATEWAY_URL_KEY, base);
     if (token.trim()) sessionStorage.setItem(GATEWAY_TOKEN_KEY, token.trim());
     else sessionStorage.removeItem(GATEWAY_TOKEN_KEY);
