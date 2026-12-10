@@ -171,3 +171,29 @@ A capability is not “integrated” until:
 ## 12. Current implementation boundary
 
 This document defines future architecture and evaluation candidates. It does not claim that DroidRun, MobileUse, OpenHands, OpenCode, scrcpy, or any other third-party project is currently integrated into AETHER. The existing AETHER modules, provider gateway, local workspace, and verification engine remain the source of truth for current implementation status.
+
+
+## 11. Concrete stack selection for the first universal-agent implementation
+
+The preferred composition is OpenHands (coding agent) + Browser Use (reasoning browser agent) + Playwright (deterministic browser/test engine) + Mobilerun (physical mobile agent) + Appium (repeatable mobile QA) + remote isolated workers. MobileUse is a benchmark alternative, not an automatic duplicate runtime. Ollama is the model provider adapter already added to the gateway.
+
+The phone remains a thin PWA control client. Do not package these Python/Node runtimes, model weights, compilers or build toolchains into the Android client.
+
+### Integration order
+
+1. Finish and verify Ollama gateway runtime configuration.
+2. Implement an AETHER-owned remote job/workspace API and Git branch/worktree patch contract.
+3. Integrate OpenHands as the first remote coding worker; expose task start/status/cancel/diff/artifacts to AETHER.
+4. Add a Docker-based isolated worker prototype, resource/network limits and artifact collection.
+5. Integrate Playwright for browser tests and Browser Use for natural-language browser tasks.
+6. Add Mobilerun behind a permission-scoped mobile-control adapter; compare MobileUse and Appium for coverage and reliability.
+7. Evaluate Firecracker for stronger isolation and Daytona only as an optional managed execution provider.
+
+### Non-negotiable constraints
+
+- Never give an agent unrestricted access to AETHER production secrets or the host filesystem.
+- Separate model reasoning from tool authorization; AETHER policy checks every operation.
+- Treat websites, app screens, files, repositories and tool output as untrusted data.
+- Require approval for consequential actions and production deployment.
+- Preserve upstream notices and licenses; branding changes must comply with trademark and license rules.
+- No project is considered integrated merely because its name appears in a registry. Integration requires an adapter, pinned version, test evidence and documented runtime configuration.
