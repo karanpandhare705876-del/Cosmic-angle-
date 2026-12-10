@@ -133,6 +133,75 @@ async function askProvider(provider, model, message) {
   }
 }
 
+
+const integrationDefinitions = {
+  browserUse: { label: "Browser Use", url: "BROWSER_USE_ADAPTER_URL", token: "BROWSER_USE_ADAPTER_TOKEN", health: "/healthz", task: "/v1/tasks" },
+  playwright: { label: "Playwright", url: "PLAYWRIGHT_WORKER_URL", token: "PLAYWRIGHT_WORKER_TOKEN", health: "/healthz", task: "/v1/tasks" },
+  mobilerun: { label: "Mobilerun", url: "MOBILERUN_ADAPTER_URL", token: "MOBILERUN_ADAPTER_TOKEN", health: "/healthz", task: "/v1/tasks" },
+  mobileUse: { label: "MobileUse", url: "MOBILE_USE_ADAPTER_URL", token: "MOBILE_USE_ADAPTER_TOKEN", health: "/healthz", task: "/v1/tasks" },
+  docker: { label: "Docker execution worker", url: "AETHER_DOCKER_WORKER_URL", token: "AETHER_DOCKER_WORKER_TOKEN", health: "/healthz", task: "/v1/jobs" },
+  daytona: { label: "Daytona sandbox bridge", url: "DAYTONA_BRIDGE_URL", token: "DAYTONA_BRIDGE_TOKEN", health: "/healthz", task: "/v1/jobs" },
+  firecracker: { label: "Firecracker worker bridge", url: "FIRECRACKER_WORKER_URL", token: "FIRECRACKER_WORKER_TOKEN", health: "/healthz", task: "/v1/jobs" },
+  appium: { label: "Appium", url: "APPIUM_SERVER_URL", token: "APPIUM_SERVER_TOKEN", health: "/status" }
+};
+function integrationConfig(id) {
+  const definition = integrationDefinitions[id];
+  if (!definition) throw new Error("Unknown integration.");
+  const raw = String(process.env[definition.url] || "").trim().replace(/\\/+$/, "");
+  const token = String(process.env[definition.token] || "");
+  if (!raw || !token) return null;
+  let parsed;
+  try { parsed = new URL(raw); } catch { throw new Error(definition.url + " must be a valid URL."); }
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error(definition.url + " must be a clean HTTP(S) base URL.");
+  return { ...definition, base: raw, token };
+}
+async function integrationHealth() {
+  return Promise.all(Object.entries(integrationDefinitions).map(async ([id, definition]) => {
+    let config;
+    try { config = integrationConfig(id); } catch { return { id, name: definition.label, configured: false, reachable: false, status: "invalid_configuration" }; }
+    if (!config) return { id, name: definition.label, configured: false, reachable: false, status: "not_configured" };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(config.base + definition.health, { signal: controller.signal, headers: { Authorization: "Bearer " + config.token } });
+      const data = await response.json().catch(() => ({}));
+      const ready = response.ok && (id !== "appium" || data?.value?.ready !== false);
+      return { id, name: definition.label, configured: true, reachable: ready, status: ready ? "reachable" : "unavailable" };
+    } catch {
+      return { id, name: definition.label, configured: true, reachable: false, status: "unreachable" };
+    } finally { clearTimeout(timer); }
+  }));
+}
+function validateProjectFiles(files) {
+  if (files === undefined) return [];
+  if (!Array.isArray(files) || files.length > 30) throw new Error("A maximum of 30 project files can be sent.");
+  let total = 0;
+  return files.map((file) => {
+    const name = String(file?.name || "");
+    const content = String(file?.content || "");
+    if (!name || name.length > 180 || name.startsWith("/") || name.includes("\\\\") || name.split("/").some((part) => !part || part === "." || part === "..")) throw new Error("Invalid project file path.");
+    if (content.length > 80_000) throw new Error("A project file exceeds the 80 KB limit.");
+    total += content.length;
+    return { name, content };
+  }).filter((file) => { if (total > 400_000) throw new Error("Project context exceeds the 400 KB total limit."); return true; });
+}
+async function dispatchIntegration(id, payload, timeoutMs = 20_000) {
+  const config = integrationConfig(id);
+  if (!config) throw Object.assign(new Error(integrationDefinitions[id].url + " and its matching server token must be configured."), { status: 503 });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(config.base + config.task, {
+      method: "POST", signal: controller.signal,
+      headers: { Authorization: "Bearer " + config.token, "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(typeof data.error === "string" ? data.error.slice(0, 400) : "Remote integration rejected the task."), { status: response.status === 429 ? 429 : 502 });
+    return data;
+  } finally { clearTimeout(timer); }
+}
+
 const server = createServer(async (req, res) => {
   try {
     if (!applyCors(req, res)) return json(res, 403, { error: "Origin not allowed." });
@@ -144,6 +213,44 @@ const server = createServer(async (req, res) => {
       if (!rateLimit(req)) return json(res, 429, { error: "Rate limit reached. Try again in one minute." });
       if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { status: "ok", service: "AETHER AI Gateway", providers: providerList().filter((p) => p.configured).length });
       if (req.method === "GET" && url.pathname === "/api/providers") return json(res, 200, { providers: providerList() });
+
+      if (req.method === "GET" && url.pathname === "/api/integrations/health") return json(res, 200, { integrations: await integrationHealth() });
+      if (req.method === "POST" && url.pathname === "/api/automation/browser/tasks") {
+        const body = await readBody(req);
+        const task = String(body.task || "").trim();
+        if (body.confirmed !== true) return json(res, 400, { error: "Confirm this browser automation task before starting it." });
+        if (!task || task.length > 6000) return json(res, 400, { error: "Task must contain 1–6,000 characters." });
+        const result = await dispatchIntegration("browserUse", { task, project: String(body.project || "default").slice(0, 64), max_steps: 20, require_confirmation_for_sensitive_actions: true });
+        return json(res, 202, { status: "accepted", engine: "Browser Use", result });
+      }
+      if (req.method === "POST" && url.pathname === "/api/automation/playwright/tasks") {
+        const body = await readBody(req);
+        const task = String(body.task || "").trim();
+        const targetUrl = String(body.url || "").trim();
+        if (body.confirmed !== true) return json(res, 400, { error: "Confirm this browser test before starting it." });
+        if (!task || task.length > 6000 || !/^https?:\\/\\//i.test(targetUrl) || targetUrl.length > 2048) return json(res, 400, { error: "Provide a valid HTTP(S) test URL and a task of 1–6,000 characters." });
+        const result = await dispatchIntegration("playwright", { task, url: targetUrl, project: String(body.project || "default").slice(0, 64), max_actions: 40, isolated_context: true });
+        return json(res, 202, { status: "accepted", engine: "Playwright", result });
+      }
+      if (req.method === "POST" && url.pathname === "/api/automation/mobile/tasks") {
+        const body = await readBody(req);
+        const engine = body.engine === "mobile-use" ? "mobileUse" : body.engine === "mobilerun" ? "mobilerun" : "";
+        const task = String(body.task || "").trim();
+        if (!engine) return json(res, 400, { error: "Choose Mobilerun or MobileUse." });
+        if (body.confirmed !== true) return json(res, 400, { error: "Explicitly confirm this device-control task before starting it." });
+        if (!task || task.length > 4000) return json(res, 400, { error: "Task must contain 1–4,000 characters." });
+        const result = await dispatchIntegration(engine, { task, project: String(body.project || "default").slice(0, 64), max_steps: Math.min(30, Math.max(1, Number(body.maxSteps) || 12)), require_confirmation_for_sensitive_actions: true, stop_on_unexpected_dialog: true });
+        return json(res, 202, { status: "accepted", engine: engine === "mobilerun" ? "Mobilerun" : "MobileUse", result });
+      }
+      if (req.method === "POST" && url.pathname === "/api/automation/execution/tasks") {
+        const body = await readBody(req);
+        const task = String(body.task || "").trim();
+        if (body.confirmed !== true) return json(res, 400, { error: "Confirm this remote execution task before starting it." });
+        if (!task || task.length > 4000) return json(res, 400, { error: "Task must contain 1–4,000 characters." });
+        const files = validateProjectFiles(body.files);
+        const result = await dispatchIntegration("docker", { task, project: String(body.project || "default").slice(0, 64), files, policy: { non_root: true, read_only_root: true, network: "disabled_by_default", cpu_limit: "2", memory_mb: 2048, timeout_seconds: 300, no_host_mounts: true } }, 30_000);
+        return json(res, 202, { status: "accepted", engine: "Docker execution worker", result });
+      }
       if (req.method === "GET" && url.pathname === "/api/openhands/health") {
         const base = String(process.env.OPENHANDS_AGENT_SERVER_URL || "").replace(/\/+$/, "");
         const key = process.env.OPENHANDS_SESSION_API_KEY || "";
