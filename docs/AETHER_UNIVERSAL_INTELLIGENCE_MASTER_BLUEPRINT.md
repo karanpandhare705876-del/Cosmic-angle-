@@ -400,9 +400,8 @@ AETHER must be a single mobile-first assistant that can operate approved mobile 
 - **Browser Use (MIT) + Playwright (Apache-2.0):** AETHER Automation Hub, authenticated task adapters and remote worker contracts are implemented; isolated worker deployments and end-to-end browser verification remain outstanding.
 - **Mobilerun (MIT) + MobileUse (MIT):** AETHER task adapters are implemented; separate remote ADB/Portal worker bridges and real-device verification remain outstanding. Benchmark them separately; never let two agents control one device concurrently.
 - **Appium (Apache-2.0):** AETHER health discovery and restricted Android session create/close routes are implemented; the server and allowlisted device still require deployment. Appium is deterministic QA, not an LLM reasoning agent.
-- **MobileUse (MIT):** alternative Android GUI agent to benchmark against Mobilerun before choosing one production path.
-- **Docker-based remote workers, then Firecracker (Apache-2.0) where suitable:** isolated project execution; Firecracker requires compatible Linux/KVM infrastructure and hardening.
-- **Daytona:** optional managed sandbox provider if it materially speeds delivery; evaluate service pricing, data handling and vendor lock-in before use.
+- **Docker-based remote workers:** AETHER bounded job-dispatch adapter added; worker deployment and runtime verification remain outstanding. **Firecracker (Apache-2.0):** optional gateway bridge; requires compatible Linux/KVM infrastructure and hardening.
+- **Daytona:** optional gateway bridge slot; managed service configuration and pricing, data handling and vendor lock-in review remain outstanding.
 
 ## 42. Android zero-toolchain operating model
 - The Android PWA is the control panel only: chat, task status, project files/diffs, previews, approvals and notifications.
