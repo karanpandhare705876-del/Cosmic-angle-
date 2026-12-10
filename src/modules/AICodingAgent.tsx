@@ -25,6 +25,8 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
   const [history, setHistory] = useState<string[]>([]);
   const [openHandsStatus, setOpenHandsStatus] = useState("Not checked yet.");
   const [checkingOpenHands, setCheckingOpenHands] = useState(false);
+  const [runningOpenHands, setRunningOpenHands] = useState(false);
+  const [openHandsTaskStatus, setOpenHandsTaskStatus] = useState("");
 
   const target = files.find(file => file.id === targetId) ?? files[0];
   const tokenReady = Boolean(sessionStorage.getItem(TOKEN_KEY));
@@ -44,6 +46,40 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
     } catch (error) {
       setOpenHandsStatus(error instanceof Error ? error.message : "Could not check OpenHands.");
     } finally { setCheckingOpenHands(false); }
+  }
+
+  async function runOpenHandsTask() {
+    const token = sessionStorage.getItem(TOKEN_KEY) || "";
+    let gateway = localStorage.getItem(URL_KEY) || window.location.origin;
+    while (gateway.endsWith("/")) gateway = gateway.slice(0, -1);
+    if (!token) { setOpenHandsTaskStatus("Connect the AETHER gateway first."); return; }
+    if (!request.trim()) { setOpenHandsTaskStatus("Describe the coding task first."); return; }
+    if (!files.length || files.length > 30 || contextSize > 400_000) {
+      setOpenHandsTaskStatus("OpenHands sync supports 1–30 files and up to 400,000 total characters. Reduce the project selection.");
+      return;
+    }
+    const confirmed = window.confirm("Send " + files.length + " project files to the configured OpenHands workspace and start an AI coding task? Review sensitive files first.");
+    if (!confirmed) return;
+    const project = projectName.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "aether-project";
+    setRunningOpenHands(true);
+    setOpenHandsTaskStatus("Syncing project files and starting the OpenHands task...");
+    try {
+      const response = await fetch(gateway + "/api/openhands/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({
+          confirmed: true,
+          project,
+          task: request.trim(),
+          files: files.map(file => ({ name: file.name, content: file.content }))
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "OpenHands task could not be started.");
+      setOpenHandsTaskStatus("OpenHands accepted the task for project " + project + ". Synced " + String(data.filesSynced ?? files.length) + " files. Conversation ID: " + String(data.conversation?.conversation_id || data.conversation?.id || "created; ID not returned").slice(0, 120) + ". Task execution is remote; live event streaming and result retrieval are not yet integrated.");
+    } catch (error) {
+      setOpenHandsTaskStatus(error instanceof Error ? error.message : "Could not start OpenHands task.");
+    } finally { setRunningOpenHands(false); }
   }
 
   async function runAgent() {
@@ -97,6 +133,8 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
       <p className="deploy-copy">OpenHands is connected as a separate supervised coding engine. AETHER keeps the main interface and identity; the agent runtime runs on a protected backend.</p>
       <div className="record-actions"><button className="secondary-action" onClick={checkOpenHands} disabled={checkingOpenHands}>{checkingOpenHands ? "Checking..." : "Check OpenHands connection"}</button><a href="https://github.com/OpenHands/OpenHands" target="_blank" rel="noreferrer">Open-source project</a></div>
       <p className="gateway-status">{openHandsStatus}</p>
+      <div className="record-actions"><button className="primary-action" onClick={runOpenHandsTask} disabled={runningOpenHands || !request.trim() || !files.length}>{runningOpenHands ? "Starting OpenHands..." : "Run task with OpenHands"}</button></div>
+      <p className="gateway-status">{openHandsTaskStatus || "OpenHands tasks require an explicit confirmation before project files are sent to the remote workspace."}</p>
       <p className="verification-disclaimer">Current bridge can check health and start a server-side task, but the AETHER browser IDE does not yet synchronize its project files into the OpenHands workspace or stream task events. Full coding-agent controls will be enabled after scoped workspace sync and isolation are tested.</p>
     </section>
     <section className="connection-panel">
