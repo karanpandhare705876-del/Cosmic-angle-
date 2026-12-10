@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { timingSafeEqual } from "node:crypto";
+import { consumeProviderStream } from "./providerStream.mjs";
 
 const port = Number(process.env.PORT || 8787);
 const host = process.env.HOST || "0.0.0.0";
@@ -120,38 +121,7 @@ async function askProvider(provider, model, messages, requestSignal, onDelta, us
       throw new Error("Unsupported provider.");
     }
     if (onDelta && response.ok && response.body) {
-      let assembled = "";
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      const consume = (raw) => {
-        const line = raw.trim();
-        if (!line || line.startsWith(":")) return;
-        const payload = line.startsWith("data:") ? line.slice(5).trim() : line;
-        if (!payload || payload === "[DONE]") return;
-        let event;
-        try { event = JSON.parse(payload); } catch { return; }
-        let delta = "";
-        if (provider === "openai" || provider === "deepseek") delta = event?.choices?.[0]?.delta?.content || "";
-        else if (provider === "anthropic") delta = event?.delta?.text || "";
-        else if (provider === "gemini") delta = event?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("") || "";
-        else if (provider === "ollama") delta = event?.message?.content || "";
-        if (typeof delta === "string" && delta) { assembled += delta; onDelta(delta); }
-      };
-      try {
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split(/\r?\n/);
-          buffer = lines.pop() || "";
-          for (const line of lines) consume(line);
-        }
-        buffer += decoder.decode();
-        if (buffer.trim()) consume(buffer);
-      } finally { reader.releaseLock(); }
-      if (!assembled) throw new Error("The provider returned no text response.");
-      return assembled;
+      return await consumeProviderStream(provider, response.body, onDelta);
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
