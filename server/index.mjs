@@ -124,7 +124,8 @@ async function askProvider(provider, model, message) {
     let text = "";
     if (provider === "openai" || provider === "deepseek") text = data?.choices?.[0]?.message?.content || "";
     if (provider === "anthropic") text = Array.isArray(data?.content) ? data.content.filter((part) => part.type === "text").map((part) => part.text).join("\n") : "";
-    if (provider === "gemini") text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n") || "";\n    if (provider === "ollama") text = data?.message?.content || "";\n    if (!text) throw new Error("The provider returned no text response.");
+    if (provider === "gemini") text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n") || "";
+    if (provider === "ollama") text = data?.message?.content || "";\n    if (!text) throw new Error("The provider returned no text response.");
     return text;
   } finally {
     clearTimeout(timeout);
