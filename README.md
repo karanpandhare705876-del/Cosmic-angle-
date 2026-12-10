@@ -56,3 +56,24 @@ Never execute untrusted code on the application server without isolation. Keep s
 - `docs/CORE_PLATFORM_ROADMAP.md`: staged priority order from Android app and cloud workspace through AI services and secure agent execution.
 
 The app now includes navigation panels for AI Connections, Knowledge Hub, and Controlled Self-Improvement. These panels communicate the planned architecture; they do not claim that provider APIs or autonomous learning are already connected.
+
+## AI provider gateway MVP
+
+A Node.js API server is included in `server/index.mjs`. It supports server-side OpenAI, Gemini, and Anthropic requests. Provider API keys are read only from server environment variables and are never sent to the browser. The app's AI Connections panel calls this gateway.
+
+### Deploy the backend
+
+1. Create a Render web service from this repository using the included `render.yaml` blueprint.
+2. Set a long random `AETHER_API_TOKEN` secret in the service environment.
+3. Add any provider keys you want to use: `OPENAI_API_KEY`, `GEMINI_API_KEY`, and/or `ANTHROPIC_API_KEY`.
+4. Keep `AETHER_ALLOWED_ORIGINS` limited to your exact frontend origin. The blueprint currently includes the GitHub Pages origin.
+5. After deployment, copy the service URL into AETHER → AI Connections and enter the AETHER gateway token.
+
+### Current gateway limitations
+
+- This is a private single-shared-token MVP, not production multi-user authentication.
+- Configure only one trusted user/workspace until account authentication, per-user quotas, and encrypted managed secret storage are implemented.
+- Do not expose the gateway publicly without access control, provider spend limits, monitoring, and abuse protection.
+- Requests are currently non-streaming and limited to 12,000 message characters; basic in-memory rate limiting resets when the service restarts.
+- AI responses are untrusted suggestions. Do not automatically apply generated code or knowledge.
+- A provider is available only after its server-side environment key is configured.
