@@ -100,3 +100,11 @@ button,a{font:inherit}.app-shell{min-height:100vh;display:flex}.sidebar{width:25
 .verification-disclaimer{padding:16px;border:1px solid #354d6d;border-radius:10px;background:#101f33;margin-top:14px}
 .verification-disclaimer strong{font-size:11px;color:#dce8fa}
 @media(max-width:620px){.verification-panel{align-items:flex-start;flex-direction:column}.verification-actions{width:100%}.verification-summary{gap:14px}.verification-summary>span{width:100%;margin:0}}
+
+
+/* Future verification roadmap */
+.verification-future-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.verification-future-grid article{padding:13px;border:1px solid #263a57;border-radius:9px;background:#0a1524;min-width:0}
+.verification-future-grid article strong{font-size:11px;color:#dce8fa}
+.verification-future-grid article p{margin:6px 0 0;color:#9aadc8;font-size:10px;line-height:1.65}
+@media(max-width:620px){.verification-future-grid{grid-template-columns:1fr}}
