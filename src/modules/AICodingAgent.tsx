@@ -8,9 +8,10 @@ const TOKEN_KEY = "aether-gateway-token-session";
 const models: Record<string, string[]> = {
   openai: ["gpt-4o-mini", "gpt-4.1-mini"],
   gemini: ["gemini-2.0-flash", "gemini-2.5-flash"],
-  anthropic: ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"]
+  anthropic: ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"],
+  deepseek: ["deepseek-v4-pro", "deepseek-v4-flash"]
 };
-const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude" };
+const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude", deepseek: "DeepSeek" };
 
 export default function AICodingAgent({ files, projectName, onApplyFile, onOpenWorkspace }: Props) {
   const [provider, setProvider] = useState("openai");
@@ -76,7 +77,7 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
     <section className="connection-panel">
       <h2>Agent configuration</h2>
       <div className="chat-controls">
-        <label>Provider<select value={provider} onChange={event => { setProvider(event.target.value); setModel(models[event.target.value][0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option></select></label>
+        <label>Provider<select value={provider} onChange={event => { setProvider(event.target.value); setModel(models[event.target.value][0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="deepseek">DeepSeek V4</option></select></label>
         <label>Model<select value={model} onChange={event => setModel(event.target.value)}>{models[provider].map(item => <option key={item} value={item}>{item}</option>)}</select></label>
         <label>Agent mode<select value={task} onChange={event => setTask(event.target.value)}><option value="review">Deep project review</option><option value="plan">Architecture & implementation plan</option><option value="debug">Bug diagnosis</option><option value="edit">Propose full-file code edit</option></select></label>
         {task === "edit" && <label>Target file<select value={target?.id ?? ""} onChange={event => setTargetId(event.target.value)}>{files.map(file => <option key={file.id} value={file.id}>{file.name}</option>)}</select></label>}
