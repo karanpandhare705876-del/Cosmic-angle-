@@ -67,6 +67,7 @@ function providerList() {
   ];
 }
 async function askProvider(provider, model, messages) {
+  const systemPrompt = String(process.env.AETHER_SYSTEM_PROMPT || "You are AETHER, a helpful, accurate and safe universal AI assistant. Be clear and practical. Use the conversation context, admit uncertainty, and never claim that an action or external integration succeeded unless it was verified. Ask before consequential actions.").slice(0, 6000);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
@@ -77,7 +78,7 @@ async function askProvider(provider, model, messages) {
       response = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST", signal: controller.signal,
         headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages, temperature: 0.3 })
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], temperature: 0.3 })
       });
     } else if (provider === "anthropic") {
       const key = process.env.ANTHROPIC_API_KEY;
@@ -85,7 +86,7 @@ async function askProvider(provider, model, messages) {
       response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", signal: controller.signal,
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-        body: JSON.stringify({ model, max_tokens: 1200, messages: messages.filter((item) => item.role !== "system") })
+        body: JSON.stringify({ model, max_tokens: 1600, system: systemPrompt, messages: messages.filter((item) => item.role !== "system") })
       });
     } else if (provider === "deepseek") {
       const key = process.env.DEEPSEEK_API_KEY;
@@ -101,7 +102,7 @@ async function askProvider(provider, model, messages) {
       response = await fetch(baseUrl.replace(/\/+$/, "") + "/api/chat", {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages, stream: false })
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], stream: false })
       });
     } else if (provider === "gemini") {
       const key = process.env.GEMINI_API_KEY;
@@ -341,7 +342,7 @@ const server = createServer(async (req, res) => {
         } finally { clearTimeout(timer); }
       }
       if (req.method === "POST" && url.pathname === "/api/chat") {
-        const body = await readBody(req);
+        const body = await readBody(req, 60_000);
         const provider = String(body.provider || "");
         const model = String(body.model || "");
         const message = String(body.message || "").trim();
