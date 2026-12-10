@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile, stat, mkdir } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { timingSafeEqual } from "node:crypto";
@@ -169,7 +169,6 @@ const server = createServer(async (req, res) => {
         const workspaceRoot = resolve(process.env.OPENHANDS_WORKSPACE_ROOT || "/var/lib/aether/workspaces");
         const workspace = resolve(workspaceRoot, project);
         if (!workspace.startsWith(workspaceRoot + "/") && workspace !== workspaceRoot) return json(res, 400, { error: "Invalid workspace path." });
-        await mkdir(workspace, { recursive: true });
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15_000);
         try {
