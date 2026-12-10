@@ -1,6 +1,6 @@
 # AETHER AI Provider Gateway
 
-Status: provider adapters and a basic server-side chat gateway are implemented in source; live provider connections, streaming, persistent cloud conversation storage, and production secret-vault controls remain pending.
+Status: core text-chat gateway, multiple provider adapters, bounded recent conversation context, server-side AETHER identity prompt, and browser-local chat history are implemented in source. Live provider connections, streaming, cloud-synced memory, tool calling, multimodal input, and production secret-vault controls remain pending.
 
 ## Goal
 Allow AETHER to use several independent AI providers through one consistent interface, rather than binding the product to a single vendor.
@@ -36,7 +36,7 @@ Provider responses are untrusted input. Treat retrieved content, generated code,
 ## Build order
 1. Backend provider registry and encrypted secret storage.
 2. One provider adapter and health/test connection flow.
-3. Unified chat/completion interface and usage tracking.
+3. Core assistant chat with bounded conversation context and local history (implemented); next add streaming, cancellation and usage tracking.
 4. Additional adapters and local model connector.
 5. Task router, fallback policy, cost controls, and per-project permissions.
 6. Evaluation suite comparing provider quality for AETHER tasks.
