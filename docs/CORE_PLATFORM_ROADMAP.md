@@ -42,3 +42,24 @@ This roadmap distinguishes current implementation from future capabilities. A da
 - Threat modelling, least privilege, audit logs, rate limits, backups, monitoring, incident recovery.
 - Signed production APK/AAB and staged releases.
 - Expand modular intelligence domains only after shared platform foundations are reliable.
+
+
+## Future expansion — AETHER Verification Intelligence
+The Code Verification subsystem will grow into a layered reliability and release-assurance engine. These are planned capabilities, not claims about the current implementation:
+- **Language-aware analysis:** real parsers, compiler/type diagnostics, linting, dead-code detection, complexity and maintainability metrics.
+- **Security and supply-chain checks:** secret scanning, SAST, dependency vulnerability and license auditing, unsafe API detection, configuration/container/infrastructure scanning, SBOM, and artifact provenance.
+- **Test intelligence:** AI-assisted unit/integration test generation, regression suites, browser end-to-end tests, coverage, mutation/property-based testing, and fuzzing.
+- **Isolated execution:** disposable per-project containers or microVMs, resource/time limits, filesystem isolation, explicit network allowlists, and reproducible environments.
+- **Agent-assisted repair:** evidence-linked root-cause analysis, minimal multi-file patches, independent review, diff approval, test-after-fix loops, regression comparison, and undo.
+- **Cross-platform release assurance:** web/PWA/Android/desktop build matrices, CI quality gates, signed artifacts, staged rollout checks, monitoring, and rollback.
+- **Adaptive policies:** beginner/standard/strict/production profiles, custom project rules, risk-based prioritization, and privacy-aware audit history.
+- **Controlled self-improvement:** learn from approved fixes and test results, benchmark proposed checker/rule updates, version rule packs, require owner approval, and retain a known-good rollback baseline.
+
+### Evidence levels (must remain distinct)
+1. Heuristic/static scan — pattern-based findings only.
+2. Parser/compiler/type/lint checks — language-tool diagnostics.
+3. Build/package checks — whether configured build commands complete.
+4. Isolated runtime tests — behavior observed in a disposable sandbox.
+5. Security and release assurance — defined scans and release controls, never a blanket claim that software is “100% secure”.
+
+Every report should identify which levels actually ran, tool versions, project revision, timestamp, findings, skipped checks, and limitations. AI-generated output is advisory until independently checked. Production deployment, permission escalation, and changes to AETHER's own trusted policies require explicit owner approval.
