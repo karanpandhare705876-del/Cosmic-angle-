@@ -85,7 +85,7 @@ async function askProvider(provider, model, messages) {
       response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", signal: controller.signal,
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-        body: JSON.stringify({ model, max_tokens: 1200, messages: [{ role: "user", content: message }] })
+        body: JSON.stringify({ model, max_tokens: 1200, messages: messages.filter((item) => item.role !== "system") })
       });
     } else if (provider === "deepseek") {
       const key = process.env.DEEPSEEK_API_KEY;
@@ -93,7 +93,7 @@ async function askProvider(provider, model, messages) {
       response = await fetch("https://api.deepseek.com/chat/completions", {
         method: "POST", signal: controller.signal,
         headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages: [{ role: "user", content: message }], temperature: 0.3 })
+        body: JSON.stringify({ model, messages, temperature: 0.3 })
       });
     } else if (provider === "ollama") {
       const baseUrl = process.env.OLLAMA_BASE_URL;
