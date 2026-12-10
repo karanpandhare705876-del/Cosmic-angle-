@@ -1,0 +1,99 @@
+import { useState } from "react";
+
+type Provider = { id: string; label: string; configured: boolean; models: string[] };
+type ChatMessage = { role: "you" | "aether"; text: string };
+const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude" };
+const URL_KEY = "aether-gateway-url-v1";
+const TOKEN_KEY = "aether-gateway-token-session";
+
+export default function AIConnections() {
+  const [gatewayUrl, setGatewayUrl] = useState(() => localStorage.getItem(URL_KEY) || window.location.origin);
+  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || "");
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [provider, setProvider] = useState("openai");
+  const [model, setModel] = useState("gpt-4o-mini");
+  const [prompt, setPrompt] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("Gateway not tested yet.");
+
+  function baseUrl() { return gatewayUrl.trim().replace(/\/+$/, ""); }
+  function saveConnection() {
+    if (!/^https?:\/\//i.test(baseUrl())) { setStatus("Enter a valid gateway URL beginning with https://"); return; }
+    localStorage.setItem(URL_KEY, baseUrl());
+    if (token.trim()) sessionStorage.setItem(TOKEN_KEY, token.trim());
+    else sessionStorage.removeItem(TOKEN_KEY);
+    setStatus("Gateway address saved. Access token remains in this browser session only.");
+  }
+
+  async function testConnection() {
+    saveConnection();
+    if (!token.trim()) { setStatus("Enter the AETHER gateway access token. Provider API keys are configured only on the server."); return; }
+    setBusy(true);
+    try {
+      const response = await fetch(baseUrl() + "/api/providers", { headers: { Authorization: "Bearer " + token.trim() } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Gateway connection failed.");
+      const list = (data.providers || []) as Provider[];
+      setProviders(list);
+      const first = list.find((item) => item.configured);
+      if (first) { setProvider(first.id); setModel(first.models[0]); }
+      setStatus("Connected. " + list.filter((item) => item.configured).length + " AI provider(s) configured on server.");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "Could not reach the gateway."); }
+    finally { setBusy(false); }
+  }
+
+  async function sendMessage() {
+    const text = prompt.trim();
+    if (!text || busy) return;
+    if (!token.trim()) { setStatus("Connect to your AETHER gateway first."); return; }
+    setMessages((old) => [...old, { role: "you", text }]);
+    setPrompt("");
+    setBusy(true);
+    try {
+      const response = await fetch(baseUrl() + "/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token.trim() },
+        body: JSON.stringify({ provider, model, message: text })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "AI request failed.");
+      setMessages((old) => [...old, { role: "aether", text: "[" + (labels[data.provider] || data.provider) + " · " + data.model + "]\n" + data.reply }]);
+      setStatus("AI response received. Verify important information before using it.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "AI request failed.";
+      setMessages((old) => [...old, { role: "aether", text: "Gateway error: " + message }]);
+      setStatus(message);
+    } finally { setBusy(false); }
+  }
+
+  const selected = providers.find((item) => item.id === provider);
+  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
+
+  return <div className="functional-module">
+    <div className="module-intro"><div><span className="eyebrow">SECURE SERVER-SIDE PROVIDER GATEWAY</span><h1>AI Connections</h1><p>Connect AETHER to supported AI providers through your own backend. Provider API keys stay on the server; the browser receives only the AI response.</p></div><span className="pill">GATEWAY MVP</span></div>
+    <section className="connection-panel">
+      <h2>Gateway setup</h2>
+      <label>Backend URL<input value={gatewayUrl} onChange={(event) => setGatewayUrl(event.target.value)} placeholder="https://your-aether-service.onrender.com" /></label>
+      <label>AETHER access token<input type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder="Server AETHER_API_TOKEN" autoComplete="off" /></label>
+      <div className="record-actions"><button className="secondary-action" onClick={saveConnection}>Save gateway</button><button className="primary-action" onClick={testConnection} disabled={busy}>{busy ? "Connecting..." : "Test connection"}</button></div>
+      <p className="gateway-status">{status}</p>
+    </section>
+    <section className="connection-panel provider-panel">
+      <h2>Available AI providers</h2>
+      <div className="provider-cards">{["openai","gemini","anthropic"].map((id) => {
+        const item = providers.find((entry) => entry.id === id);
+        return <article className="provider-card" key={id}><strong>{labels[id]}</strong><span className={item?.configured ? "record-status verified" : "record-status"}>{item?.configured ? "Server key configured" : "Not connected"}</span><small>{item ? "Provider detected by gateway" : "Test gateway to check server setup"}</small></article>;
+      })}</div>
+      <div className="chat-controls">
+        <label>Provider<select value={provider} onChange={(event) => { setProvider(event.target.value); const found = providers.find((item) => item.id === event.target.value); if (found?.models[0]) setModel(found.models[0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option></select></label>
+        <label>Model<select value={model} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+      </div>
+      <div className="gateway-chat">{messages.length ? messages.map((message, index) => <article className={message.role === "you" ? "chat-message user-message" : "chat-message ai-message"} key={index}><small>{message.role === "you" ? "YOU" : "AETHER / AI"}</small><p>{message.text}</p></article>) : <div className="empty-state">Test the gateway, configure a provider key on the server, then send a test prompt.</div>}</div>
+      <label className="prompt-label">Message<textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask the selected AI provider..." /></label>
+      <button className="primary-action" onClick={sendMessage} disabled={busy || !prompt.trim()}>{busy ? "Waiting for AI..." : "Send to AI provider"}</button>
+    </section>
+    <div className="notice-bar"><span className="status-dot" />Never paste provider API keys here. Configure OPENAI_API_KEY, GEMINI_API_KEY, or ANTHROPIC_API_KEY as server environment secrets. The gateway token is held in session storage only; do not share it.</div>
+    <section className="connection-panel"><h2>Deploy your private gateway</h2><p className="deploy-copy">A deployment blueprint is included as render.yaml. Create a Render service from this GitHub repository, then set AETHER_API_TOKEN and whichever provider keys you want to use. Add the deployed service URL above. This is a single-shared-token MVP, not multi-user production authentication.</p><a href="https://render.com/deploy" target="_blank" rel="noreferrer">Open Render deployment</a></section>
+  </div>;
+}
