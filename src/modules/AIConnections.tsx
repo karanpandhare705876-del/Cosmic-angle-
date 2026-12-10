@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Provider = { id: string; label: string; configured: boolean; models: string[] };
 type ChatMessage = { role: "you" | "aether"; text: string };
@@ -23,6 +23,7 @@ export default function AIConnections() {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(loadChat);
   const [busy, setBusy] = useState(false);
+  const activeRequest = useRef<AbortController | null>(null);
   const [status, setStatus] = useState("Gateway not tested yet.");
 
   useEffect(() => {
@@ -69,8 +70,11 @@ export default function AIConnections() {
     setMessages((old) => [...old, { role: "you", text }]);
     setPrompt("");
     setBusy(true);
+    const controller = new AbortController();
+    activeRequest.current = controller;
     try {
       const response = await fetch(baseUrl() + "/api/chat", {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token.trim() },
         body: JSON.stringify({ provider, model, message: text, messages: [...messages.slice(-18), { role: "you" as const, text }].map((item) => ({ role: item.role === "you" ? "user" : "assistant", content: item.text })) })
@@ -80,10 +84,17 @@ export default function AIConnections() {
       setMessages((old) => [...old, { role: "aether", text: "[" + (labels[data.provider] || data.provider) + " · " + data.model + "]\n" + data.reply }]);
       setStatus("AI response received. Verify important information before using it.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "AI request failed.";
-      setMessages((old) => [...old, { role: "aether", text: "Gateway error: " + message }]);
-      setStatus(message);
-    } finally { setBusy(false); }
+      if (error instanceof Error && error.name === "AbortError") {
+        setStatus("Request cancelled. The server was asked to stop the provider request.");
+      } else {
+        const message = error instanceof Error ? error.message : "AI request failed.";
+        setMessages((old) => [...old, { role: "aether", text: "Gateway error: " + message }]);
+        setStatus(message);
+      }
+    } finally {
+      activeRequest.current = null;
+      setBusy(false);
+    }
   }
 
   const selected = providers.find((item) => item.id === provider);
@@ -110,7 +121,7 @@ export default function AIConnections() {
       </div>
       <div className="gateway-chat">{messages.length ? messages.map((message, index) => <article className={message.role === "you" ? "chat-message user-message" : "chat-message ai-message"} key={index}><small>{message.role === "you" ? "YOU" : "AETHER / AI"}</small><p>{message.text}</p></article>) : <div className="empty-state">Connect the gateway and configure an AI provider on the backend. Your conversation history is saved locally on this device.</div>}</div>
       <label className="prompt-label">Message<textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Talk to AETHER..." /></label>
-      <button className="primary-action" onClick={sendMessage} disabled={busy || !prompt.trim()}>{busy ? "AETHER is thinking..." : "Send message"}</button>
+      <div className="record-actions"><button className="primary-action" onClick={sendMessage} disabled={busy || !prompt.trim()}>{busy ? "AETHER is thinking..." : "Send message"}</button>{busy && <button className="secondary-action" onClick={() => activeRequest.current?.abort()}>Cancel request</button>}</div>
     </section>
     <div className="notice-bar"><span className="status-dot" />Never paste provider API keys here. Configure provider keys as server environment secrets. For DeepSeek, set DEEPSEEK_API_KEY on the server. For Ollama, set OLLAMA_BASE_URL and OLLAMA_MODELS on the server. The gateway token is held in session storage only; do not share it.</div>
     <section className="connection-panel"><h2>Deploy your private gateway</h2><p className="deploy-copy">A deployment blueprint is included as render.yaml. Create a Render service from this GitHub repository, then set AETHER_API_TOKEN and whichever provider keys you want to use. Add the deployed service URL above. This is a single-shared-token MVP, not multi-user production authentication. Chat history is stored only in this browser and is not synced across devices.</p><a href="https://render.com/deploy" target="_blank" rel="noreferrer">Open Render deployment</a></section>
