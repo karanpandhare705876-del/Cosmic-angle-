@@ -167,7 +167,8 @@ export default function AIConnections() {
         throw new Error(data.error || "AI request failed.");
       }
       if (!response.body) throw new Error("This browser does not support streamed responses.");
-      setMessages((old) => [...old, { role: "aether", text: "[" + (labels[provider] || provider) + " · " + model + "]\n" }]);
+      assistantPlaceholder = "[" + (labels[provider] || provider) + " · " + model + "]\n";
+      setMessages((old) => [...old, { role: "aether", text: assistantPlaceholder }]);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
