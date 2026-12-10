@@ -4,6 +4,7 @@ import { createReadStream } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { consumeProviderStream } from "./providerStream.mjs";
+import { syncOpenHandsWorkspace } from "./openhandsWorkspace.mjs";
 
 const port = Number(process.env.PORT || 8787);
 const host = process.env.HOST || "0.0.0.0";
@@ -347,8 +348,13 @@ const server = createServer(async (req, res) => {
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(project)) return json(res, 400, { error: "Project ID may contain only letters, numbers, underscores and hyphens." });
         if (!task || task.length > 12_000) return json(res, 400, { error: "Task must contain 1–12,000 characters." });
         const workspaceRoot = resolve(process.env.OPENHANDS_WORKSPACE_ROOT || "/var/lib/aether/workspaces");
-        const workspace = resolve(workspaceRoot, project);
-        if (!workspace.startsWith(workspaceRoot + "/") && workspace !== workspaceRoot) return json(res, 400, { error: "Invalid workspace path." });
+        let synced;
+        try {
+          synced = await syncOpenHandsWorkspace(workspaceRoot, project, body.files);
+        } catch (error) {
+          return json(res, 400, { error: error instanceof Error ? error.message : "Could not safely prepare the OpenHands workspace." });
+        }
+        const workspace = synced.workspace;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15_000);
         try {
@@ -365,7 +371,7 @@ const server = createServer(async (req, res) => {
           });
           const data = await upstream.json().catch(() => ({}));
           if (!upstream.ok) return json(res, upstream.status === 429 ? 429 : 502, { error: "OpenHands could not start the task.", detail: typeof data.detail === "string" ? data.detail.slice(0, 300) : undefined });
-          return json(res, 202, { status: "started", agent: "OpenHands", model, project, conversation: data });
+          return json(res, 202, { status: "started", agent: "OpenHands", model, project, filesSynced: synced.filesWritten, charactersSynced: synced.charactersWritten, conversation: data });
         } finally { clearTimeout(timer); }
       }
       if (req.method === "POST" && url.pathname === "/api/chat") {
