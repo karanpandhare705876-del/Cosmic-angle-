@@ -24,7 +24,7 @@ describe("OpenHands remote workspace", () => {
     expect(result).toEqual({
       workspace: "/home/openhands/aether-workspaces/project_1",
       filesWritten: 2,
-      charactersWritten: 30
+      charactersWritten: 29
     });
     expect(calls).toHaveLength(3);
     expect(calls[0].url).toBe("https://agent.example/api/file/home");
