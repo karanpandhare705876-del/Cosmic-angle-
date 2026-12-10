@@ -71,3 +71,7 @@ button,a{font:inherit}.app-shell{min-height:100vh;display:flex}.sidebar{width:25
 .user-message{align-self:flex-end;background:#1b3452}.ai-message{align-self:flex-start;background:#13243a}
 .deploy-copy{font-size:11px;line-height:1.8;color:#9fb1cb}
 @media(max-width:620px){.provider-cards{grid-template-columns:1fr}.chat-controls{grid-template-columns:1fr}}
+
+
+/* Preserve line breaks in AI-generated knowledge analysis. */
+.analysis-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
