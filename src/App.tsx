@@ -5,6 +5,7 @@ import SelfImprovement from "./modules/SelfImprovement";
 import AIConnections from "./modules/AIConnections";
 import CodeVerification from "./modules/CodeVerification";
 import AICodingAgent from "./modules/AICodingAgent";
+import AutomationHub from "./modules/AutomationHub";
 
 type WorkspaceFile = { id: string; name: string; language: string; content: string };
 type WorkspaceProject = { id: string; name: string; files: WorkspaceFile[] };
@@ -34,6 +35,7 @@ const sections = [
   { id: "security", label: "Security Center", icon: "⬡" },
   { id: "deploy", label: "Deployment", icon: "↗" },
   { id: "providers", label: "AI Connections", icon: "⌁" },
+  { id: "automation", label: "Device & Browser Control", icon: "◎" },
   { id: "knowledge", label: "Knowledge Hub", icon: "▧" },
   { id: "improve", label: "Self-Improvement", icon: "⟳" }
 ] as const;
@@ -254,7 +256,7 @@ export default function App() {
               <a href="https://github.com/karanpandhare705876-del/Cosmic-angle-/actions/workflows/android-apk.yml">View APK build history on GitHub</a>
               <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
             </div>
-          ) : active === "agent" ? <AICodingAgent files={files.map((file) => file.id === selectedId ? { ...file, content: draft } : file)} projectName={projects.find((p) => p.id === activeProjectId)?.name ?? "AETHER project"} onOpenWorkspace={() => setActive("workspace")} onApplyFile={(fileId, content) => { setFiles((old) => old.map((file) => file.id === fileId ? { ...file, content } : file)); setSelectedId(fileId); setDraft(content); setActive("workspace"); setNotice("AI-proposed edit loaded into the editor. Review and save it."); }} /> : active === "verification" ? <CodeVerification files={files.map((file) => file.id === selectedId ? { ...file, content: draft } : file)} projectName={projects.find((p) => p.id === activeProjectId)?.name ?? "AETHER project"} onOpenWorkspace={() => setActive("workspace")} /> : active === "providers" ? <AIConnections /> : active === "knowledge" ? <KnowledgeHub /> : active === "improve" ? <SelfImprovement /> : (
+          ) : active === "agent" ? <AICodingAgent files={files.map((file) => file.id === selectedId ? { ...file, content: draft } : file)} projectName={projects.find((p) => p.id === activeProjectId)?.name ?? "AETHER project"} onOpenWorkspace={() => setActive("workspace")} onApplyFile={(fileId, content) => { setFiles((old) => old.map((file) => file.id === fileId ? { ...file, content } : file)); setSelectedId(fileId); setDraft(content); setActive("workspace"); setNotice("AI-proposed edit loaded into the editor. Review and save it."); }} /> : active === "verification" ? <CodeVerification files={files.map((file) => file.id === selectedId ? { ...file, content: draft } : file)} projectName={projects.find((p) => p.id === activeProjectId)?.name ?? "AETHER project"} onOpenWorkspace={() => setActive("workspace")} /> : active === "providers" ? <AIConnections /> : active === "automation" ? <AutomationHub projectName={projects.find((p) => p.id === activeProjectId)?.name ?? "AETHER project"} files={files.map((file) => file.id === selectedId ? { ...file, content: draft } : file)} /> : active === "knowledge" ? <KnowledgeHub /> : active === "improve" ? <SelfImprovement /> : (
 
             <div className="placeholder-panel"><span className="placeholder-icon">{current.icon}</span><h1>{current.label}</h1><span className="pill">PLANNED</span><p>This capability is reserved in the AETHER architecture. It is not implemented yet. We will add it with the required backend, permissions, security controls, and tests.</p><button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button></div>
           )}
