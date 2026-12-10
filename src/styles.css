@@ -75,3 +75,28 @@ button,a{font:inherit}.app-shell{min-height:100vh;display:flex}.sidebar{width:25
 
 /* Preserve line breaks in AI-generated knowledge analysis. */
 .analysis-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+
+
+.verification-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;border:1px solid #263a57;border-radius:13px;background:#0e192a;margin:14px 0}
+.verification-project{display:flex;flex-direction:column;gap:6px;min-width:0}
+.verification-project>span{font:9px 'DM Mono',monospace;letter-spacing:1px;color:#83aaf0}
+.verification-project strong{font-size:15px;color:#e5efff;overflow-wrap:anywhere}
+.verification-project small{font-size:10px;color:#8196b5}
+.verification-actions{display:flex;gap:8px;flex-wrap:wrap}
+.verification-results{padding:16px;border:1px solid #263a57;border-radius:13px;background:#0e192a;margin:14px 0}
+.verification-summary{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:0 0 14px;border-bottom:1px solid #263a57;margin-bottom:8px}
+.verification-summary>div{display:flex;flex-direction:column;gap:3px;min-width:52px}
+.verification-summary>div strong{font-size:19px;color:#e5efff}
+.verification-summary>div small{font:9px 'DM Mono',monospace;color:#8196b5}
+.verification-summary>span{margin-left:auto;font:9px 'DM Mono',monospace;color:#8196b5}
+.verification-finding{display:flex;align-items:flex-start;gap:12px;padding:12px 2px;border-bottom:1px solid #1e3048}
+.verification-finding:last-child{border-bottom:0}
+.finding-severity{flex-shrink:0;min-width:66px;text-align:center;padding:5px 7px;border-radius:20px;font:9px 'DM Mono',monospace;text-transform:uppercase}
+.finding-severity.error{background:#48272e;color:#f0a2aa}
+.finding-severity.warning{background:#3d3524;color:#e9ce8d}
+.finding-severity.info{background:#1b3048;color:#9dbbe4}
+.verification-finding strong{font-size:11px;color:#dce8fa}
+.verification-finding p,.verification-disclaimer p{margin:5px 0 0;color:#9aadc8;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.verification-disclaimer{padding:16px;border:1px solid #354d6d;border-radius:10px;background:#101f33;margin-top:14px}
+.verification-disclaimer strong{font-size:11px;color:#dce8fa}
+@media(max-width:620px){.verification-panel{align-items:flex-start;flex-direction:column}.verification-actions{width:100%}.verification-summary{gap:14px}.verification-summary>span{width:100%;margin:0}}
