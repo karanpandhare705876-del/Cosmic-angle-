@@ -66,7 +66,7 @@ function providerList() {
     { id: "ollama", label: "Ollama", configured: Boolean(process.env.OLLAMA_BASE_URL && process.env.OLLAMA_MODELS), models: (process.env.OLLAMA_MODELS || "").split(",").map((name) => name.trim()).filter(Boolean).slice(0, 30) }
   ];
 }
-async function askProvider(provider, model, messages, requestSignal) {
+async function askProvider(provider, model, messages, requestSignal, onDelta) {
   const systemPrompt = String(process.env.AETHER_SYSTEM_PROMPT || "You are AETHER, a helpful, accurate and safe universal AI assistant. Be clear and practical. Use the conversation context, admit uncertainty, and never claim that an action or external integration succeeded unless it was verified. Ask before consequential actions.").slice(0, 6000);
   const controller = new AbortController();
   const abortFromClient = () => controller.abort();
@@ -81,7 +81,7 @@ async function askProvider(provider, model, messages, requestSignal) {
       response = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST", signal: controller.signal,
         headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], temperature: 0.3 })
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], temperature: 0.3, ...(onDelta ? { stream: true } : {}) })
       });
     } else if (provider === "anthropic") {
       const key = process.env.ANTHROPIC_API_KEY;
@@ -89,7 +89,7 @@ async function askProvider(provider, model, messages, requestSignal) {
       response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST", signal: controller.signal,
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-        body: JSON.stringify({ model, max_tokens: 1600, system: systemPrompt, messages: messages.filter((item) => item.role !== "system") })
+        body: JSON.stringify({ model, max_tokens: 1600, system: systemPrompt, messages: messages.filter((item) => item.role !== "system"), ...(onDelta ? { stream: true } : {}) })
       });
     } else if (provider === "deepseek") {
       const key = process.env.DEEPSEEK_API_KEY;
@@ -105,18 +105,52 @@ async function askProvider(provider, model, messages, requestSignal) {
       response = await fetch(baseUrl.replace(/\/+$/, "") + "/api/chat", {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], stream: false })
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], stream: Boolean(onDelta) })
       });
     } else if (provider === "gemini") {
       const key = process.env.GEMINI_API_KEY;
       if (!key) throw new Error("Gemini provider is not configured on the server.");
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${onDelta ? "streamGenerateContent?alt=sse" : "generateContent"}?key=${encodeURIComponent(key)}`, {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: messages.filter((item) => item.role !== "system").map((item) => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content }] })) })
       });
     } else {
       throw new Error("Unsupported provider.");
+    }
+    if (onDelta && response.ok && response.body) {
+      let assembled = "";
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      const consume = (raw) => {
+        const line = raw.trim();
+        if (!line || line.startsWith(":")) return;
+        const payload = line.startsWith("data:") ? line.slice(5).trim() : line;
+        if (!payload || payload === "[DONE]") return;
+        let event;
+        try { event = JSON.parse(payload); } catch { return; }
+        let delta = "";
+        if (provider === "openai" || provider === "deepseek") delta = event?.choices?.[0]?.delta?.content || "";
+        else if (provider === "anthropic") delta = event?.delta?.text || "";
+        else if (provider === "gemini") delta = event?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("") || "";
+        else if (provider === "ollama") delta = event?.message?.content || "";
+        if (typeof delta === "string" && delta) { assembled += delta; onDelta(delta); }
+      };
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || "";
+          for (const line of lines) consume(line);
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) consume(buffer);
+      } finally { reader.releaseLock(); }
+      if (!assembled) throw new Error("The provider returned no text response.");
+      return assembled;
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -364,8 +398,15 @@ const server = createServer(async (req, res) => {
         if (conversation.reduce((sum, item) => sum + item.content.length, 0) > 40_000) return json(res, 400, { error: "Recent conversation context exceeds the 40 KB limit." });
         const requestController = new AbortController();
         res.on("close", () => { if (!res.writableEnded) requestController.abort(); });
-        const reply = await askProvider(provider, model, conversation, requestController.signal);
-        if (!res.destroyed) return json(res, 200, { provider, model, reply });
+        res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "Connection": "keep-alive", "X-Accel-Buffering": "no" });
+        const sendEvent = (event, payload) => { if (!res.destroyed) res.write("event: " + event + "\ndata: " + JSON.stringify(payload) + "\n\n"); };
+        try {
+          const reply = await askProvider(provider, model, conversation, requestController.signal, (delta) => sendEvent("delta", { text: delta }));
+          sendEvent("done", { provider, model, reply });
+        } catch (error) {
+          if (!requestController.signal.aborted) sendEvent("error", { error: error instanceof Error ? error.message : "AI request failed." });
+        } finally { if (!res.destroyed) res.end(); }
+        return;
       }
       return json(res, 404, { error: "API route not found." });
     }
