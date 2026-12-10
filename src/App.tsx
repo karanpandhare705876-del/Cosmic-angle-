@@ -27,7 +27,10 @@ const sections = [
   { id: "projects", label: "Projects & Files", icon: "▤" },
   { id: "intelligence", label: "Intelligence Modules", icon: "◎" },
   { id: "security", label: "Security Center", icon: "⬡" },
-  { id: "deploy", label: "Deployment", icon: "↗" }
+  { id: "deploy", label: "Deployment", icon: "↗" },
+  { id: "providers", label: "AI Connections", icon: "⌁" },
+  { id: "knowledge", label: "Knowledge Hub", icon: "▧" },
+  { id: "improve", label: "Self-Improvement", icon: "⟳" }
 ] as const;
 
 type SectionId = typeof sections[number]["id"];
@@ -244,6 +247,27 @@ export default function App() {
               <a className="primary-action" href="https://github.com/karanpandhare705876-del/Cosmic-angle-/releases/download/android-latest/app-debug.apk">Download latest Android APK ↓</a>
               <p>Install: download the APK, open it from Downloads, allow installation from this source if Android asks, then tap Install.</p>
               <a href="https://github.com/karanpandhare705876-del/Cosmic-angle-/actions/workflows/android-apk.yml">View APK build history on GitHub</a>
+              <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
+            </div>
+          ) : active === "providers" ? (
+            <div className="future-page">
+              <div className="future-heading"><span className="placeholder-icon">⌁</span><h1>AI Provider Connections</h1><span className="pill">CONNECTOR BACKEND PLANNED</span><p>Connect multiple AI services through one secure gateway. AETHER can route tasks by capability, quality, speed, cost, and your permissions.</p></div>
+              <div className="future-grid">{["OpenAI","Google Gemini","Anthropic Claude","OpenAI-compatible APIs","Local models (Ollama)"].map((name) => <article className="future-card" key={name}><strong>{name}</strong><small>Provider adapter planned</small><span>Not connected</span></article>)}</div>
+              <div className="future-note"><strong>Secure connection design</strong><p>API keys will be encrypted on the backend, never stored in browser localStorage or inside the APK. Each provider will have permissions, usage limits, model selection, timeout handling, and disconnect controls. Bring-your-own-key support is planned.</p></div>
+              <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
+            </div>
+          ) : active === "knowledge" ? (
+            <div className="future-page">
+              <div className="future-heading"><span className="placeholder-icon">▧</span><h1>AETHER Knowledge Hub</h1><span className="pill">PLANNED CORE MODULE</span><p>A versioned knowledge base for approved notes, project documentation, verified research, and lessons learned.</p></div>
+              <div className="future-grid">{["Personal workspace knowledge","Project code & documentation","Verified external research","Feedback and correction history"].map((name) => <article className="future-card" key={name}><strong>{name}</strong><small>Source-linked records</small><span>Planned</span></article>)}</div>
+              <div className="future-note"><strong>Knowledge quality</strong><p>Every item retains its source, date, confidence, owner, version, and review status. Conflicting or outdated information is flagged rather than silently replacing trusted knowledge.</p></div>
+              <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
+            </div>
+          ) : active === "improve" ? (
+            <div className="future-page">
+              <div className="future-heading"><span className="placeholder-icon">⟳</span><h1>Controlled Self-Improvement</h1><span className="pill">PLANNED CORE MODULE</span><p>AETHER can learn from approved feedback and use connected AIs as reviewers, researchers, and coding assistants—without treating their answers as automatically true.</p></div>
+              <div className="improvement-flow"><span>Collect feedback</span><b>→</b><span>Propose improvement</span><b>→</b><span>Test & evaluate</span><b>→</b><span>Human approval</span><b>→</b><span>Versioned release</span></div>
+              <div className="future-note"><strong>Safety gates</strong><p>No silent self-modification, automatic publishing, or training on private data without explicit consent. Changes must pass tests, security checks, quality benchmarks, rollback checks, and approval. Connected AI output remains untrusted until independently verified.</p></div>
               <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
             </div>
           ) : (
