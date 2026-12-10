@@ -55,7 +55,7 @@ Never execute untrusted code on the application server without isolation. Keep s
 - `docs/KNOWLEDGE_AND_SELF_IMPROVEMENT.md`: versioned knowledge, feedback learning, external AI review, evaluation gates, approval, and rollback.
 - `docs/CORE_PLATFORM_ROADMAP.md`: staged priority order from Android app and cloud workspace through AI services and secure agent execution.
 
-- `docs/AETHER_UNIVERSAL_INTELLIGENCE_MASTER_BLUEPRINT.md`: umbrella blueprint covering the full planned universal intelligence, agents, IDE, mobile/runtime, storage/resource, knowledge/science, animal intelligence, security and delivery architecture.
+- `docs/AETHER_UNIVERSAL_INTELLIGENCE_MASTER_BLUEPRINT.md`: umbrella blueprint covering the full planned universal intelligence, agents, IDE, mobile/runtime, storage/resource, knowledge/science, animal intelligence, security and delivery architecture.\n- `docs/OPEN_SOURCE_INTEGRATION_ARCHITECTURE.md`: open-source adoption, AETHER white-label identity, adapter contracts, mobile/computer control, autonomous development, low-resource Android + cloud/edge placement, licensing, security, and phased integration.
 
 The app now includes a working local Knowledge Hub (create, search, source tracking, review status, export backup) and a local Controlled Self-Improvement proposal queue (create, approve, reject, reopen). The AI Connections screen is wired to the Node.js server gateway for OpenAI, Gemini, and Anthropic. Provider requests work only after the backend is deployed and its server-side provider keys and AETHER access token are configured. The proposal queue does not autonomously modify code or train models.
 
