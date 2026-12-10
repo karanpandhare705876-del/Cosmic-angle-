@@ -94,7 +94,7 @@ This does not mean a model can safely or reliably change its live production cod
 - Offer limited offline functions such as cached conversations/project metadata and local drafts; clearly show which actions require a network or remote worker.
 - Do not promise that full autonomous development works offline on a 4 GB phone. Local model use is optional and hardware-dependent.
 
-## 7. First integration milestone: Ollama provider adapter
+## 7. Model provider adapters: Ollama and DeepSeek V4
 
 **Status:** Integrated in the AETHER AI gateway as an optional provider adapter; runtime connection remains deployment-configured and must be tested against a reachable Ollama server.
 
@@ -105,7 +105,7 @@ This does not mean a model can safely or reliably change its live production cod
 - This first adapter uses non-streaming chat responses. Streaming, model discovery, tool calling, task routing and model-specific capability checks are future enhancements.
 - The adapter is a backend integration, not a full Ollama source-code fork or a claim that the Ollama runtime is embedded in the AETHER APK.
 
-## 8. Candidate projects: evaluation queue, not automatic adoption
+### DeepSeek V4 provider adapter\n\n**Status:** Server-side AETHER gateway code adapter added; runtime not yet verified.\n\n- Configure `DEEPSEEK_API_KEY` only in the backend environment.\n- The adapter calls the official OpenAI-compatible chat completions API and allowlists `deepseek-v4-pro` and `deepseek-v4-flash`.\n- DeepSeek is a model provider, not a substitute for the OpenHands agent runtime, tool authorization, isolated workspace or independent tests.\n- For OpenHands, the default model route can use `deepseek/deepseek-v4-pro` when the DeepSeek key and compatible LiteLLM provider configuration are available. Confirm current model IDs and provider compatibility before production rollout.\n\n## 8. Candidate projects: evaluation queue, not automatic adoption
 
 Candidates must be rechecked against their current upstream repository before adoption. Current discovery examples:
 
@@ -175,7 +175,7 @@ This document defines future architecture and evaluation candidates. It does not
 
 ## 11. Concrete stack selection for the first universal-agent implementation
 
-The preferred composition is OpenHands (coding agent) + Browser Use (reasoning browser agent) + Playwright (deterministic browser/test engine) + Mobilerun (physical mobile agent) + Appium (repeatable mobile QA) + remote isolated workers. MobileUse is a benchmark alternative, not an automatic duplicate runtime. Ollama is the model provider adapter already added to the gateway.
+The preferred composition is OpenHands (coding agent) + Browser Use (reasoning browser agent) + Playwright (deterministic browser/test engine) + Mobilerun (physical mobile agent) + Appium (repeatable mobile QA) + remote isolated workers. MobileUse is a benchmark alternative, not an automatic duplicate runtime. Ollama and DeepSeek V4 are model provider adapters added to the gateway. OpenHands now has an AETHER server-side task-start adapter that requires a separately deployed, authenticated Agent Server; runtime compatibility remains unverified.
 
 The phone remains a thin PWA control client. Do not package these Python/Node runtimes, model weights, compilers or build toolchains into the Android client.
 
