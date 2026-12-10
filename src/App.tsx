@@ -40,6 +40,7 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [notice, setNotice] = useState("Workspace ready");
   const [checks, setChecks] = useState<string[] | null>(null);
+  const [preview, setPreview] = useState(false);
   const current = sections.find((item) => item.id === active)!;
   const selected = files.find((file) => file.id === selectedId) ?? files[0];
 
@@ -51,12 +52,39 @@ export default function App() {
   useEffect(() => { setDraft(selected?.content ?? ""); setChecks(null); }, [selectedId]);
   const dirty = Boolean(selected && draft !== selected.content);
   const totalLines = useMemo(() => draft.split("\n").length, [draft]);
+  const htmlSource = files.find((file) => file.name.toLowerCase() === "index.html")?.content ?? "<main><h1>AETHER preview</h1><p>Create an index.html file to get started.</p></main>";
+  const cssSource = files.find((file) => file.name.toLowerCase() === "style.css")?.content ?? "";
+  const jsSource = files.find((file) => file.name.toLowerCase() === "script.js")?.content ?? "";
+  const previewDocument = useMemo(() => {
+    const csp = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\">";
+    const style = "<style>" + cssSource.replace(/<\/style/gi, "<\\/style") + "</style>";
+    const script = jsSource ? "<script>" + jsSource.replace(/<\/script/gi, "<\\/script") + "\n</script>" : "";
+    if (/<html[\s>]/i.test(htmlSource)) {
+      let page = htmlSource;
+      if (/<head[\s>]/i.test(page)) page = page.replace(/<head([^>]*)>/i, "<head$1>" + csp + style);
+      else page = csp + style + page;
+      if (script) page = page.replace(/<\/body>/i, script + "</body>");
+      return page;
+    }
+    return "<!doctype html><html><head><meta charset=\"utf-8\">" + csp + style + "</head><body>" + htmlSource + script + "</body></html>";
+  }, [htmlSource, cssSource, jsSource]);
 
   function saveFile() {
     if (!selected) return;
     setFiles((old) => old.map((file) => file.id === selected.id ? { ...file, content: draft } : file));
     setNotice(`Saved ${selected.name} on this device`);
     setChecks(null);
+  }
+
+  function exportProject() {
+    const blob = new Blob([JSON.stringify({ name: "my-first-project", version: 1, files }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "aether-project.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setNotice("Project exported as a JSON backup");
   }
 
   function createFile() {
@@ -148,7 +176,8 @@ export default function App() {
                 <div className="editor-panel"><div className="editor-tab"><span>●</span> {selected?.name ?? "Select a file"} <small>{selected?.language}</small></div>
                   <textarea className="code-editor" aria-label="Code editor" spellCheck={false} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Start writing your code..." />
                   <div className="editor-status"><span>Ln {totalLines}</span><span>{draft.length} characters</span><span>{selected?.language ?? "text"}</span></div>
-                  <div className="editor-actions"><button className="primary-action" onClick={saveFile} disabled={!selected || !dirty}>Save changes</button><button className="secondary-action" onClick={downloadFile} disabled={!selected}>Download file</button><button className="secondary-action" onClick={runChecks}>Basic checks</button></div>
+                  <div className="editor-actions"><button className="primary-action" onClick={saveFile} disabled={!selected || !dirty}>Save changes</button><button className="secondary-action" onClick={downloadFile} disabled={!selected}>Download file</button><button className="secondary-action" onClick={runChecks}>Basic checks</button><button className="secondary-action" onClick={() => { saveFile(); setPreview(true); }}>Run preview</button><button className="secondary-action" onClick={exportProject}>Export project</button></div>
+                  {preview && <div className="preview-panel"><div className="preview-heading"><strong>LIVE PREVIEW</strong><button className="secondary-action" onClick={() => setPreview(false)}>Close preview</button></div><iframe title="AETHER project preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={previewDocument} /></div>}
                   {checks && <div className="check-results"><strong>Preflight report</strong>{checks.map((item, index) => <p key={index}>{item}</p>)}<small>These are basic text checks only. They do not prove the code compiles, runs, or is secure.</small></div>}
                 </div>
               </div>
@@ -158,7 +187,7 @@ export default function App() {
             <div className="hero"><div><h1>One workspace. Boundless intelligence.</h1><p>A modular foundation for building, learning, creating, and verifying—across devices.</p></div><div className="orb" aria-hidden="true"><div className="orb-core" /></div></div>
             <div className="section-heading"><div><span className="eyebrow">SYSTEM MAP</span><h2>Core environments</h2></div><span className="pill">MVP PHASE</span></div>
             <div className="module-grid">{sections.slice(1).map((item, index) => <button className="module-card" key={item.id} onClick={() => setActive(item.id)}><span className="module-icon">{item.icon}</span><span className="module-number">0{index + 1}</span><strong>{item.label}</strong><small>{item.id === "workspace" || item.id === "projects" ? "Working local MVP" : "Planned capability"}</small><span className="card-arrow">↗</span></button>)}</div>
-            <div className="roadmap-panel"><div><span className="eyebrow">FIRST WORKING CAPABILITY</span><h2>Create · Edit · Save · Download</h2><p>Open Browser IDE to work with starter files. Your edits persist in this browser; no cloud sync or code execution is enabled yet.</p></div><button className="primary-action" onClick={() => setActive("workspace")}>Open workspace →</button></div>
+            <div className="roadmap-panel"><div><span className="eyebrow">FIRST WORKING CAPABILITY</span><h2>Create · Edit · Preview · Export</h2><p>Build a small HTML/CSS/JS project in the browser. Preview runs inside a restricted sandboxed frame; files remain stored locally on this device.</p></div><button className="primary-action" onClick={() => setActive("workspace")}>Open workspace →</button></div>
           </> : (
             <div className="placeholder-panel"><span className="placeholder-icon">{current.icon}</span><h1>{current.label}</h1><span className="pill">PLANNED</span><p>This capability is reserved in the AETHER architecture. It is not implemented yet. We will add it with the required backend, permissions, security controls, and tests.</p><button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button></div>
           )}
