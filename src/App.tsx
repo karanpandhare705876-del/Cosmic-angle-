@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import KnowledgeHub from "./modules/KnowledgeHub";
 import SelfImprovement from "./modules/SelfImprovement";
+import AIConnections from "./modules/AIConnections";
 
 type WorkspaceFile = { id: string; name: string; language: string; content: string };
 type WorkspaceProject = { id: string; name: string; files: WorkspaceFile[] };
@@ -251,7 +252,7 @@ export default function App() {
               <a href="https://github.com/karanpandhare705876-del/Cosmic-angle-/actions/workflows/android-apk.yml">View APK build history on GitHub</a>
               <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
             </div>
-          ) : active === "providers" ? (
+          ) : active === "providers" ? <AIConnections /> : (
             <div className="future-page">
               <div className="future-heading"><span className="placeholder-icon">⌁</span><h1>AI Provider Connections</h1><span className="pill">CONNECTOR BACKEND PLANNED</span><p>Connect multiple AI services through one secure gateway. AETHER can route tasks by capability, quality, speed, cost, and your permissions.</p></div>
               <div className="future-grid">{["OpenAI","Google Gemini","Anthropic Claude","OpenAI-compatible APIs","Local models (Ollama)"].map((name) => <article className="future-card" key={name}><strong>{name}</strong><small>Provider adapter planned</small><span>Not connected</span></article>)}</div>
