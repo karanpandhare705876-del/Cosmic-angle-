@@ -23,10 +23,28 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
   const [result, setResult] = useState("");
   const [status, setStatus] = useState("Connect your private gateway in AI Connections to activate the coding agent.");
   const [history, setHistory] = useState<string[]>([]);
+  const [openHandsStatus, setOpenHandsStatus] = useState("Not checked yet.");
+  const [checkingOpenHands, setCheckingOpenHands] = useState(false);
 
   const target = files.find(file => file.id === targetId) ?? files[0];
   const tokenReady = Boolean(sessionStorage.getItem(TOKEN_KEY));
   const contextSize = useMemo(() => files.reduce((sum, file) => sum + file.content.length, 0), [files]);
+
+  async function checkOpenHands() {
+    const token = sessionStorage.getItem(TOKEN_KEY) || "";
+    let gateway = localStorage.getItem(URL_KEY) || window.location.origin;
+    while (gateway.endsWith("/")) gateway = gateway.slice(0, -1);
+    if (!token) { setOpenHandsStatus("Connect the AETHER gateway first."); return; }
+    setCheckingOpenHands(true);
+    try {
+      const response = await fetch(gateway + "/api/openhands/health", { headers: { Authorization: "Bearer " + token } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "OpenHands health check failed.");
+      setOpenHandsStatus(data.reachable ? "OpenHands Agent Server is reachable." : data.configured ? "Configured, but the Agent Server is not reachable." : "Not configured on the AETHER server. Add the OpenHands server URL and session key.");
+    } catch (error) {
+      setOpenHandsStatus(error instanceof Error ? error.message : "Could not check OpenHands.");
+    } finally { setCheckingOpenHands(false); }
+  }
 
   async function runAgent() {
     const token = sessionStorage.getItem(TOKEN_KEY) || "";
@@ -74,6 +92,13 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
 
   return <div className="functional-module">
     <div className="module-intro"><div><span className="eyebrow">PROJECT-AWARE AI ENGINEERING</span><h1>AI Coding Agent</h1><p>Ask an AI provider to review, plan, debug or propose a full-file edit using your active project context. Changes are never applied automatically.</p></div><span className="pill">SUPERVISED AGENT</span></div>
+    <section className="connection-panel">
+      <div className="record-top"><div><span className="eyebrow">AETHER-POWERED ENGINE</span><h2>OpenHands Coding Engine</h2></div><span className="pill">OPEN-SOURCE AGENT</span></div>
+      <p className="deploy-copy">OpenHands is connected as a separate supervised coding engine. AETHER keeps the main interface and identity; the agent runtime runs on a protected backend.</p>
+      <div className="record-actions"><button className="secondary-action" onClick={checkOpenHands} disabled={checkingOpenHands}>{checkingOpenHands ? "Checking..." : "Check OpenHands connection"}</button><a href="https://github.com/OpenHands/OpenHands" target="_blank" rel="noreferrer">Open-source project</a></div>
+      <p className="gateway-status">{openHandsStatus}</p>
+      <p className="verification-disclaimer">Current bridge can check health and start a server-side task, but the AETHER browser IDE does not yet synchronize its project files into the OpenHands workspace or stream task events. Full coding-agent controls will be enabled after scoped workspace sync and isolation are tested.</p>
+    </section>
     <section className="connection-panel">
       <h2>Agent configuration</h2>
       <div className="chat-controls">
