@@ -66,4 +66,16 @@ describe("consumeProviderStream", () => {
     ]), () => {});
     expect(result).toBe("final");
   });
+
+  it("surfaces provider errors embedded in an SSE stream", async () => {
+    await expect(consumeProviderStream("openai", streamOf([
+      'data: {"error":{"message":"Model is unavailable"}}\\n\\n'
+    ]), () => {})).rejects.toThrow("Model is unavailable");
+  });
+
+  it("surfaces Ollama NDJSON error messages", async () => {
+    await expect(consumeProviderStream("ollama", streamOf([
+      '{"error":"model not found"}\\n'
+    ]), () => {})).rejects.toThrow("model not found");
+  });
 });
