@@ -29,7 +29,8 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
 
   async function runAgent() {
     const token = sessionStorage.getItem(TOKEN_KEY) || "";
-    const gateway = (localStorage.getItem(URL_KEY) || window.location.origin).replace(/\\/+$/, "");
+    let gateway = localStorage.getItem(URL_KEY) || window.location.origin;
+    while (gateway.endsWith("/")) gateway = gateway.slice(0, -1);
     if (!token) { setStatus("Open AI Connections, save your gateway token for this session, and test the connection."); return; }
     if (!request.trim()) { setStatus("Describe the coding task first."); return; }
     if (contextSize > 26000) { setStatus("Project context is larger than the safe 26,000-character limit. Reduce file sizes before sending."); return; }
