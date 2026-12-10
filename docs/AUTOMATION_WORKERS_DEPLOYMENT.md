@@ -29,7 +29,7 @@ Use private network addresses and TLS where possible. Do not set these URLs from
 - `POST /api/automation/browser/tasks` — dispatches a bounded natural-language browser task.
 - `POST /api/automation/playwright/tasks` — dispatches a test task with a target URL.
 - `POST /api/automation/mobile/tasks` — dispatches to Mobilerun or MobileUse after explicit user confirmation.
-- `POST /api/automation/execution/tasks` — sends bounded project files and a task to the Docker worker.
+- `POST /api/automation/execution/tasks` — sends bounded project files and a task to the selected Docker, Firecracker or Daytona worker bridge.
 - `POST /api/automation/appium/sessions` and `DELETE /api/automation/appium/sessions/:id` — create/close an Android session for an allowlisted device only.
 
 All task routes require the AETHER gateway token and explicit confirmation. The Docker payload is capped at 30 files and 400 KB total. The gateway suggests non-root execution, read-only root filesystem, no host mounts, resource limits, a time limit and network disabled by default; the worker must enforce these controls independently.
@@ -63,10 +63,10 @@ Deploy its Python runtime on a separate ADB-connected Android worker. It require
 Use the W3C WebDriver server and a compatible Android driver (for example, UiAutomator2). Set `APPIUM_ALLOWED_DEVICE_IDS` to a comma-separated list of explicitly approved device serials. AETHER's session route fixes the platform and automation driver and does not accept arbitrary capabilities or app-install paths. Appium is deterministic test automation, not an autonomous reasoning agent.
 
 ### Docker execution
-The worker must run each job in a disposable container: non-root UID, read-only root filesystem, dropped Linux capabilities, seccomp/AppArmor profile, CPU/memory/PID/disk/time quotas, no Docker socket, no host mounts, bounded output, and network disabled by default. If dependency downloads are required, use a controlled egress proxy and explicit domain allowlist. Never run user code inside the AETHER public API process.
+For the Docker backend, the worker must run each job in a disposable container: non-root UID, read-only root filesystem, dropped Linux capabilities, seccomp/AppArmor profile, CPU/memory/PID/disk/time quotas, no Docker socket, no host mounts, bounded output, and network disabled by default. If dependency downloads are required, use a controlled egress proxy and explicit domain allowlist. Never run user code inside the AETHER public API process.
 
 ### Firecracker and Daytona
-Firecracker requires a compatible Linux/KVM host and operationally hardened microVM lifecycle; a gateway URL alone does not create microVM isolation. Daytona is an optional managed sandbox alternative; evaluate pricing, data residency, data retention and vendor lock-in before enabling it. Do not enable both as duplicate execution backends without a measured need.
+The Firecracker bridge must provision a compatible Linux/KVM host and operationally hardened microVM lifecycle; a gateway URL alone does not create microVM isolation. Daytona is an optional managed sandbox alternative; evaluate pricing, data residency, data retention and vendor lock-in before enabling it. Do not enable both as duplicate execution backends without a measured need.
 
 ## Mobile constraints
 
