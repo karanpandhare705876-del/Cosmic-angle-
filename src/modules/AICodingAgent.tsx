@@ -42,7 +42,7 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
       const response = await fetch(gateway + "/api/openhands/health", { headers: { Authorization: "Bearer " + token } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "OpenHands health check failed.");
-      setOpenHandsStatus(data.reachable ? "OpenHands Agent Server is reachable." : data.configured ? "Configured, but the Agent Server is not reachable." : "Not configured on the AETHER server. Add the OpenHands server URL and session key.");
+      setOpenHandsStatus(data.reachable ? "OpenHands Agent Server is reachable." : data.configured ? "Configured, but the Agent Server is not reachable." : "Not configured. Add the OpenHands server URL and session key, then configure the same persistent workspace volume on both servers.");
     } catch (error) {
       setOpenHandsStatus(error instanceof Error ? error.message : "Could not check OpenHands.");
     } finally { setCheckingOpenHands(false); }
@@ -135,7 +135,7 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
       <p className="gateway-status">{openHandsStatus}</p>
       <div className="record-actions"><button className="primary-action" onClick={runOpenHandsTask} disabled={runningOpenHands || !request.trim() || !files.length}>{runningOpenHands ? "Starting OpenHands..." : "Run task with OpenHands"}</button></div>
       <p className="gateway-status">{openHandsTaskStatus || "OpenHands tasks require an explicit confirmation before project files are sent to the remote workspace."}</p>
-      <p className="verification-disclaimer">Current bridge can check health and start a server-side task, but the AETHER browser IDE does not yet synchronize its project files into the OpenHands workspace or stream task events. Full coding-agent controls will be enabled after scoped workspace sync and isolation are tested.</p>
+      <p className="verification-disclaimer">AETHER can now send selected project files after your confirmation and request a task. This requires the same persistent workspace volume mounted on both servers and an explicit server-side safety switch. Live task-event streaming, task stop/resume and result retrieval are still being built.</p>
     </section>
     <section className="connection-panel">
       <h2>Agent configuration</h2>
