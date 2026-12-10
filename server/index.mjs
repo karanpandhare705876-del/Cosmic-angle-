@@ -94,7 +94,7 @@ async function askProvider(provider, model, messages) {
       response = await fetch("https://api.deepseek.com/chat/completions", {
         method: "POST", signal: controller.signal,
         headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages, temperature: 0.3 })
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], temperature: 0.3 })
       });
     } else if (provider === "ollama") {
       const baseUrl = process.env.OLLAMA_BASE_URL;
@@ -110,7 +110,7 @@ async function askProvider(provider, model, messages) {
       response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: messages.filter((item) => item.role !== "system").map((item) => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content }] })) })
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: messages.filter((item) => item.role !== "system").map((item) => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content }] })) })
       });
     } else {
       throw new Error("Unsupported provider.");
