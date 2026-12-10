@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: aether-universal
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start:server
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AETHER_API_TOKEN
+        sync: false
+      - key: AETHER_ALLOWED_ORIGINS
+        value: https://karanpandhare705876-del.github.io
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
