@@ -55,19 +55,19 @@ Never execute untrusted code on the application server without isolation. Keep s
 - `docs/KNOWLEDGE_AND_SELF_IMPROVEMENT.md`: versioned knowledge, feedback learning, external AI review, evaluation gates, approval, and rollback.
 - `docs/CORE_PLATFORM_ROADMAP.md`: staged priority order from Android app and cloud workspace through AI services and secure agent execution.
 
-- `docs/AETHER_UNIVERSAL_INTELLIGENCE_MASTER_BLUEPRINT.md`: umbrella blueprint covering the full planned universal intelligence, agents, IDE, mobile/runtime, storage/resource, knowledge/science, animal intelligence, security and delivery architecture.\n- `docs/OPEN_SOURCE_INTEGRATION_ARCHITECTURE.md`: open-source adoption, AETHER white-label identity, adapter contracts, mobile/computer control, autonomous development, low-resource Android + cloud/edge placement, licensing, security, and phased integration.
+- `docs/AETHER_UNIVERSAL_INTELLIGENCE_MASTER_BLUEPRINT.md`: umbrella blueprint covering the full planned universal intelligence, agents, IDE, mobile/runtime, storage/resource, knowledge/science, animal intelligence, security and delivery architecture.\n- `docs/OPEN_SOURCE_INTEGRATION_ARCHITECTURE.md`: open-source adoption, AETHER white-label identity, adapter contracts, mobile/computer control, autonomous development, low-resource Android + cloud/edge placement, licensing, security, and phased integration.\n- `docs/OPENHANDS_DEPLOYMENT.md`: secure remote OpenHands Agent Server setup, DeepSeek V4 model configuration, AETHER task-start API, and current integration limits.
 
 The app now includes a working local Knowledge Hub (create, search, source tracking, review status, export backup) and a local Controlled Self-Improvement proposal queue (create, approve, reject, reopen). The AI Connections screen is wired to the Node.js server gateway for OpenAI, Gemini, Anthropic, DeepSeek V4, and Ollama. Provider requests work only after the backend is deployed and its server-side provider keys and AETHER access token are configured. The proposal queue does not autonomously modify code or train models.
 
 ## AI provider gateway MVP
 
-A Node.js API server is included in `server/index.mjs`. It supports server-side OpenAI, Gemini, and Anthropic requests. Provider API keys are read only from server environment variables and are never sent to the browser. The app's AI Connections panel calls this gateway.
+A Node.js API server is included in `server/index.mjs`. It supports server-side OpenAI, Gemini, Anthropic, DeepSeek V4 and Ollama requests, plus an authenticated OpenHands Agent Server task-start adapter. Provider API keys are read only from server environment variables and are never sent to the browser. The app's AI Connections panel calls this gateway.
 
 ### Deploy the backend
 
 1. Create a Render web service from this repository using the included `render.yaml` blueprint.
 2. Set a long random `AETHER_API_TOKEN` secret in the service environment.
-3. Add any provider keys you want to use: `OPENAI_API_KEY`, `GEMINI_API_KEY`, and/or `ANTHROPIC_API_KEY`.
+3. Add any provider keys you want to use: `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, and/or `DEEPSEEK_API_KEY`. For Ollama, set `OLLAMA_BASE_URL` and `OLLAMA_MODELS`.
 4. Keep `AETHER_ALLOWED_ORIGINS` limited to your exact frontend origin. The blueprint currently includes the GitHub Pages origin.
 5. After deployment, copy the service URL into AETHER → AI Connections and enter the AETHER gateway token.
 
