@@ -2,8 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
-export default defineConfig({
-  base: "/Cosmic-angle-/",
+export default defineConfig(({ mode }) => ({
+  // GitHub Pages hosts the web/PWA build under the repository path.
+  // Capacitor's Android WebView serves assets from the app root.
+  base: mode === "mobile" ? "/" : "/Cosmic-angle-/",
   plugins: [
     react(),
     VitePWA({
@@ -22,4 +24,4 @@ export default defineConfig({
       }
     })
   ]
-});
+}));
