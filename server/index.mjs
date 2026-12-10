@@ -97,7 +97,7 @@ async function askProvider(provider, model, messages, requestSignal, onDelta) {
       response = await fetch("https://api.deepseek.com/chat/completions", {
         method: "POST", signal: controller.signal,
         headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], temperature: 0.3 })
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], temperature: 0.3, ...(onDelta ? { stream: true } : {}) })
       });
     } else if (provider === "ollama") {
       const baseUrl = process.env.OLLAMA_BASE_URL;
@@ -110,7 +110,7 @@ async function askProvider(provider, model, messages, requestSignal, onDelta) {
     } else if (provider === "gemini") {
       const key = process.env.GEMINI_API_KEY;
       if (!key) throw new Error("Gemini provider is not configured on the server.");
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${onDelta ? "streamGenerateContent?alt=sse" : "generateContent"}?key=${encodeURIComponent(key)}`, {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${onDelta ? "streamGenerateContent?alt=sse&key" : "generateContent?key"}=${encodeURIComponent(key)}`, {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: messages.filter((item) => item.role !== "system").map((item) => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content }] })) })
