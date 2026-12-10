@@ -1,5 +1,5 @@
 const readDelta = (provider, event) => {
-  if (provider === "openai" || provider === "deepseek") {
+  if (provider === "openai" || provider === "deepseek" || provider === "groq") {
     const value = event?.choices?.[0]?.delta?.content;
     return typeof value === "string" ? value : "";
   }
