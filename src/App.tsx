@@ -46,7 +46,7 @@ function loadFiles(): WorkspaceFile[] {
 export default function App() {
   const [active, setActive] = useState<SectionId>("overview");
   const [projects, setProjects] = useState<WorkspaceProject[]>(loadProjects);
-  const [activeProjectId, setActiveProjectId] = useState("project-default");
+  const [activeProjectId, setActiveProjectId] = useState(() => loadProjects()[0]?.id ?? "project-default");
   const [projectName, setProjectName] = useState("");
   const [files, setFiles] = useState<WorkspaceFile[]>(() => loadProjects()[0]?.files ?? starterFiles);
   const [selectedId, setSelectedId] = useState("index");
