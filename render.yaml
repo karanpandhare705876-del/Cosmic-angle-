@@ -12,7 +12,7 @@ services:
       - key: AETHER_API_TOKEN
         sync: false
       - key: AETHER_ALLOWED_ORIGINS
-        value: https://karanpandhare705876-del.github.io
+        value: https://karanpandhare705876-del.github.io,capacitor://localhost,http://localhost
       - key: GROQ_API_KEY
         sync: false
       - key: OPENAI_API_KEY
