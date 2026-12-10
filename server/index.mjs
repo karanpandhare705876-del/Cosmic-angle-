@@ -66,9 +66,12 @@ function providerList() {
     { id: "ollama", label: "Ollama", configured: Boolean(process.env.OLLAMA_BASE_URL && process.env.OLLAMA_MODELS), models: (process.env.OLLAMA_MODELS || "").split(",").map((name) => name.trim()).filter(Boolean).slice(0, 30) }
   ];
 }
-async function askProvider(provider, model, messages) {
+async function askProvider(provider, model, messages, requestSignal) {
   const systemPrompt = String(process.env.AETHER_SYSTEM_PROMPT || "You are AETHER, a helpful, accurate and safe universal AI assistant. Be clear and practical. Use the conversation context, admit uncertainty, and never claim that an action or external integration succeeded unless it was verified. Ask before consequential actions.").slice(0, 6000);
   const controller = new AbortController();
+  const abortFromClient = () => controller.abort();
+  if (requestSignal?.aborted) controller.abort();
+  else requestSignal?.addEventListener("abort", abortFromClient, { once: true });
   const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
     let response;
@@ -131,6 +134,7 @@ async function askProvider(provider, model, messages) {
     return text;
   } finally {
     clearTimeout(timeout);
+    requestSignal?.removeEventListener("abort", abortFromClient);
   }
 }
 
@@ -358,8 +362,10 @@ const server = createServer(async (req, res) => {
         });
         if (!conversation.length || conversation[conversation.length - 1].role !== "user" || conversation[conversation.length - 1].content !== message) conversation.push({ role: "user", content: message });
         if (conversation.reduce((sum, item) => sum + item.content.length, 0) > 40_000) return json(res, 400, { error: "Recent conversation context exceeds the 40 KB limit." });
-        const reply = await askProvider(provider, model, conversation);
-        return json(res, 200, { provider, model, reply });
+        const requestController = new AbortController();
+        res.on("close", () => { if (!res.writableEnded) requestController.abort(); });
+        const reply = await askProvider(provider, model, conversation, requestController.signal);
+        if (!res.destroyed) return json(res, 200, { provider, model, reply });
       }
       return json(res, 404, { error: "API route not found." });
     }
