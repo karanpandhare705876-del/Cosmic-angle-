@@ -14,6 +14,8 @@ export default function AutomationHub({ projectName, files }: Props) {
   const [engine, setEngine] = useState("mobilerun");
   const [task, setTask] = useState("");
   const [targetUrl, setTargetUrl] = useState("");
+  const [appiumDeviceId, setAppiumDeviceId] = useState("");
+  const [appiumSessionId, setAppiumSessionId] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Connect to the AETHER gateway to inspect available automation workers.");
@@ -41,14 +43,14 @@ export default function AutomationHub({ projectName, files }: Props) {
     finally { setBusy(false); }
   }
   async function start() {
-    if (!task.trim() || busy) return;
+    if ((mode !== "appium" && !task.trim()) || (mode === "appium" && !appiumDeviceId.trim()) || busy) return;
     if (!save() || !token.trim()) { setStatus("Connect to the AETHER gateway first."); return; }
     if (!confirmed) { setStatus("Confirm that you authorize this task before it is sent to a remote worker."); return; }
-    const route = mode === "browser" ? "/api/automation/browser/tasks" : mode === "playwright" ? "/api/automation/playwright/tasks" : mode === "mobile" ? "/api/automation/mobile/tasks" : "/api/automation/execution/tasks";
+    const route = mode === "browser" ? "/api/automation/browser/tasks" : mode === "playwright" ? "/api/automation/playwright/tasks" : mode === "mobile" ? "/api/automation/mobile/tasks" : mode === "appium" ? "/api/automation/appium/sessions" : "/api/automation/execution/tasks";
     if (mode === "playwright" && !/^https?:\/\//i.test(targetUrl.trim())) { setStatus("Enter a valid HTTP(S) URL for the Playwright test."); return; }
     setBusy(true); setResult("");
     try {
-      const payload: Record<string, unknown> = { task: task.trim(), project: projectName, confirmed: true };
+      const payload: Record<string, unknown> = mode === "appium" ? { deviceId: appiumDeviceId.trim(), confirmed: true } : { task: task.trim(), project: projectName, confirmed: true };
       if (mode === "playwright") payload.url = targetUrl.trim();
       if (mode === "mobile") { payload.engine = engine; payload.maxSteps = 12; }
       if (mode === "execution") payload.files = files;
@@ -56,7 +58,8 @@ export default function AutomationHub({ projectName, files }: Props) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Task could not be started.");
       setResult(JSON.stringify(data, null, 2));
-      setStatus("Task accepted by the remote adapter. This response is not proof that the task has completed.");
+      if (mode === "appium" && data.sessionId) setAppiumSessionId(data.sessionId);
+      setStatus(mode === "appium" ? "Appium session created. The device is attached to the remote test worker." : "Task accepted by the remote adapter. This response is not proof that the task has completed.");
     } catch (error) { setStatus(error instanceof Error ? error.message : "Task start failed."); }
     finally { setBusy(false); }
   }
@@ -80,14 +83,16 @@ export default function AutomationHub({ projectName, files }: Props) {
         <option value="browser">Browser Use · natural-language browser agent</option>
         <option value="playwright">Playwright · deterministic browser test</option>
         <option value="mobile">Mobile device · Mobilerun / MobileUse</option>
-        <option value="execution">Docker · isolated project execution</option>
+        <option value="execution">Docker · isolated project execution</option><option value="appium">Appium · approved Android test session</option>
       </select></label>
       {mode === "mobile" && <label>Mobile agent<select value={engine} onChange={event => setEngine(event.target.value)}><option value="mobilerun">Mobilerun (Android / iOS)</option><option value="mobile-use">MobileUse (ADB Android)</option></select></label>}
+      {mode === "appium" && <label>Approved Android device ID<input value={appiumDeviceId} onChange={event => setAppiumDeviceId(event.target.value)} placeholder="Device serial from APPIUM_ALLOWED_DEVICE_IDS" /></label>}
       {mode === "playwright" && <label>Test target URL<input value={targetUrl} onChange={event => setTargetUrl(event.target.value)} placeholder="https://your-test-site.example" /></label>}
-      <label>Task instructions<textarea rows={4} value={task} onChange={event => setTask(event.target.value)} placeholder={mode === "mobile" ? "Example: Open Settings and report the Android version. Do not change settings." : mode === "playwright" ? "Example: Verify the homepage title, navigation and mobile layout." : mode === "execution" ? "Example: Install project dependencies and run the project's test suite in the isolated worker." : "Example: Open the project preview and check the signup flow. Do not submit real forms."} /></label>
+      {mode !== "appium" && <label>Task instructions<textarea rows={4} value={task} onChange={event => setTask(event.target.value)} placeholder={mode === "mobile" ? "Example: Open Settings and report the Android version. Do not change settings." : mode === "playwright" ? "Example: Verify the homepage title, navigation and mobile layout." : mode === "execution" ? "Example: Install project dependencies and run the project's test suite in the isolated worker." : "Example: Open the project preview and check the signup flow. Do not submit real forms."} /></label>}
       <label className="confirm-row"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /> I authorize this remote task and understand it may interact with a browser, device or project workspace.</label>
-      <button className="primary-action" onClick={start} disabled={busy || !task.trim()}>{busy ? "Sending task…" : "Start remote task"}</button>
+      <button className="primary-action" onClick={start} disabled={busy || (mode === "appium" ? !appiumDeviceId.trim() : !task.trim())}>{busy ? "Sending task…" : mode === "appium" ? "Create Appium session" : "Start remote task"}</button>
       {result && <pre className="agent-output">{result}</pre>}
+      {appiumSessionId && mode === "appium" && <button className="secondary-action" onClick={async () => { if (!save() || !token.trim()) return; setBusy(true); try { const response = await fetch(base + "/api/automation/appium/sessions/" + encodeURIComponent(appiumSessionId), { method: "DELETE", headers: { Authorization: "Bearer " + token.trim() } }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not close session."); setAppiumSessionId(""); setResult(JSON.stringify(data, null, 2)); setStatus("Appium session closed."); } catch (error) { setStatus(error instanceof Error ? error.message : "Could not close session."); } finally { setBusy(false); } }} disabled={busy}>Close Appium session</button>}
       <p className="verification-disclaimer">AETHER sends only the task and, for execution, the current project files (maximum 30 files / 400 KB). Do not include secrets. Device actions may affect real apps; monitor the device and stop the worker if it behaves unexpectedly.</p>
     </section>
     <section className="connection-panel">
