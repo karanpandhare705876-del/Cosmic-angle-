@@ -45,7 +45,7 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
       const response = await fetch(gateway + "/api/openhands/health", { headers: { Authorization: "Bearer " + token } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "OpenHands health check failed.");
-      setOpenHandsStatus(data.reachable ? "OpenHands Agent Server is reachable." : data.configured ? "Configured, but the Agent Server is not reachable." : "Not configured. Add the OpenHands server URL and session key, then configure the same persistent workspace volume on both servers.");
+      setOpenHandsStatus(data.reachable ? "OpenHands Agent Server is reachable." : data.configured ? "Configured, but the Agent Server is not reachable." : "Not configured. Add the OpenHands Agent Server URL and session API key.");
     } catch (error) {
       setOpenHandsStatus(error instanceof Error ? error.message : "Could not check OpenHands.");
     } finally { setCheckingOpenHands(false); }
@@ -160,7 +160,7 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
       <p className="gateway-status">{openHandsTaskStatus || "OpenHands tasks require an explicit confirmation before project files are sent to the remote workspace."}</p>
       {openHandsConversationId && <div className="record-actions"><button className="secondary-action" onClick={refreshOpenHandsEvents} disabled={refreshingOpenHands}>{refreshingOpenHands ? "Refreshing events..." : "Refresh task events"}</button><span className="record-status">Conversation {openHandsConversationId.slice(0, 14)}</span></div>}
       {openHandsEvents && <pre className="agent-output">{openHandsEvents}</pre>}
-      <p className="verification-disclaimer">AETHER can now send selected project files after your confirmation and request a task. This requires the same persistent workspace volume mounted on both servers and an explicit server-side safety switch. Live task-event streaming, task stop/resume and result retrieval are still being built.</p>
+      <p className="verification-disclaimer">AETHER can now send selected project files after your confirmation and request a task. AETHER uploads the confirmed project files directly to a project-scoped workspace on the Agent Server; no shared volume between servers is required. Live WebSocket streaming, task stop/resume and structured result retrieval are still being built.</p>
     </section>
     <section className="connection-panel">
       <h2>Agent configuration</h2>
