@@ -40,7 +40,7 @@ Planned AETHER capabilities:
 Current implementation:
 - AETHER has initial `/api/openhands/health` and `/api/openhands/tasks` routes.
 - The task route requires explicit `confirmed: true` and uses server-side credentials.
-- The current route starts a task in a configured OpenHands Agent Server. It does not yet sync the browser IDE's project files into the OpenHands workspace, stream its conversation events, or provide a complete task-management UI.
+- The current route can safely sync up to 30 selected project files (400 KB total) into a project-scoped workspace and request a task from a configured OpenHands Agent Server. This only works when the same persistent volume is mounted at the configured path on both services; the feature is blocked unless `OPENHANDS_SHARED_WORKSPACE=true` is explicitly set. The browser IDE task UI now asks for confirmation before sending project files. Live conversation-event streaming, task stop/resume, result retrieval, and full task-management UI remain incomplete.
 - Do not enable this route in production until the workspace is isolated, project mounts are scoped, authentication is tested, and the exact Agent Server API version is validated.
 
 ## Mobile architecture
@@ -65,6 +65,7 @@ AETHER's Render blueprint now declares these optional variables:
 - `OPENHANDS_LLM_MODEL`
 - `OPENHANDS_LLM_BASE_URL`
 - `OPENHANDS_WORKSPACE_ROOT`
+- `OPENHANDS_SHARED_WORKSPACE=true` only after the exact same persistent volume path is mounted on both the AETHER gateway and OpenHands Agent Server; the default is false and task launches are blocked until explicitly enabled.
 
 These are configuration slots, not evidence that either service has been deployed. A basic free web-service instance is not a suitable host for a full Ollama model runtime plus OpenHands sandbox workers. Deploy those as separately managed services on infrastructure with sufficient CPU/RAM/GPU and persistent storage. Keep provider secrets in the server's secret manager, never in the mobile app or repository.
 
