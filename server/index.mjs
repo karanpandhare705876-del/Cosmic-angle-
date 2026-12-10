@@ -172,6 +172,12 @@ async function integrationHealth() {
     } finally { clearTimeout(timer); }
   }));
 }
+
+function safeProjectId(value) {
+  const slug = String(value || "default").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+  return slug || "default";
+}
+
 function validateProjectFiles(files) {
   if (files === undefined) return [];
   if (!Array.isArray(files) || files.length > 30) throw new Error("A maximum of 30 project files can be sent.");
@@ -220,7 +226,7 @@ const server = createServer(async (req, res) => {
         const task = String(body.task || "").trim();
         if (body.confirmed !== true) return json(res, 400, { error: "Confirm this browser automation task before starting it." });
         if (!task || task.length > 6000) return json(res, 400, { error: "Task must contain 1–6,000 characters." });
-        const result = await dispatchIntegration("browserUse", { task, project: String(body.project || "default").slice(0, 64), max_steps: 20, require_confirmation_for_sensitive_actions: true });
+        const result = await dispatchIntegration("browserUse", { task, project: safeProjectId(body.project), max_steps: 20, require_confirmation_for_sensitive_actions: true });
         return json(res, 202, { status: "accepted", engine: "Browser Use", result });
       }
       if (req.method === "POST" && url.pathname === "/api/automation/playwright/tasks") {
@@ -229,7 +235,7 @@ const server = createServer(async (req, res) => {
         const targetUrl = String(body.url || "").trim();
         if (body.confirmed !== true) return json(res, 400, { error: "Confirm this browser test before starting it." });
         if (!task || task.length > 6000 || !/^https?:\/\//i.test(targetUrl) || targetUrl.length > 2048) return json(res, 400, { error: "Provide a valid HTTP(S) test URL and a task of 1–6,000 characters." });
-        const result = await dispatchIntegration("playwright", { task, url: targetUrl, project: String(body.project || "default").slice(0, 64), max_actions: 40, isolated_context: true });
+        const result = await dispatchIntegration("playwright", { task, url: targetUrl, project: safeProjectId(body.project), max_actions: 40, isolated_context: true });
         return json(res, 202, { status: "accepted", engine: "Playwright", result });
       }
       if (req.method === "POST" && url.pathname === "/api/automation/mobile/tasks") {
@@ -239,7 +245,7 @@ const server = createServer(async (req, res) => {
         if (!engine) return json(res, 400, { error: "Choose Mobilerun or MobileUse." });
         if (body.confirmed !== true) return json(res, 400, { error: "Explicitly confirm this device-control task before starting it." });
         if (!task || task.length > 4000) return json(res, 400, { error: "Task must contain 1–4,000 characters." });
-        const result = await dispatchIntegration(engine, { task, project: String(body.project || "default").slice(0, 64), max_steps: Math.min(30, Math.max(1, Number(body.maxSteps) || 12)), require_confirmation_for_sensitive_actions: true, stop_on_unexpected_dialog: true });
+        const result = await dispatchIntegration(engine, { task, project: safeProjectId(body.project), max_steps: Math.min(30, Math.max(1, Number(body.maxSteps) || 12)), require_confirmation_for_sensitive_actions: true, stop_on_unexpected_dialog: true });
         return json(res, 202, { status: "accepted", engine: engine === "mobilerun" ? "Mobilerun" : "MobileUse", result });
       }
       if (req.method === "POST" && url.pathname === "/api/automation/execution/tasks") {
@@ -248,7 +254,7 @@ const server = createServer(async (req, res) => {
         if (body.confirmed !== true) return json(res, 400, { error: "Confirm this remote execution task before starting it." });
         if (!task || task.length > 4000) return json(res, 400, { error: "Task must contain 1–4,000 characters." });
         const files = validateProjectFiles(body.files);
-        const result = await dispatchIntegration("docker", { task, project: String(body.project || "default").slice(0, 64), files, policy: { non_root: true, read_only_root: true, network: "disabled_by_default", cpu_limit: "2", memory_mb: 2048, timeout_seconds: 300, no_host_mounts: true } }, 30_000);
+        const result = await dispatchIntegration("docker", { task, project: safeProjectId(body.project), files, policy: { non_root: true, read_only_root: true, network: "disabled_by_default", cpu_limit: "2", memory_mb: 2048, timeout_seconds: 300, no_host_mounts: true } }, 30_000);
         return json(res, 202, { status: "accepted", engine: "Docker execution worker", result });
       }
 
@@ -306,7 +312,7 @@ const server = createServer(async (req, res) => {
         if (!base || !sessionKey) return json(res, 503, { error: "OpenHands Agent Server is not configured. Set OPENHANDS_AGENT_SERVER_URL and OPENHANDS_SESSION_API_KEY." });
         if (!llmKey) return json(res, 503, { error: "Set OPENHANDS_LLM_API_KEY or DEEPSEEK_API_KEY on the AETHER server." });
         const body = await readBody(req);
-        const project = String(body.project || "default").trim();
+        const project = safeProjectId(body.project);
         const task = String(body.task || "").trim();
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(project)) return json(res, 400, { error: "Project ID may contain only letters, numbers, underscores and hyphens." });
         if (!task || task.length > 12_000) return json(res, 400, { error: "Task must contain 1–12,000 characters." });
