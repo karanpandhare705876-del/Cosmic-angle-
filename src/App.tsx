@@ -252,7 +252,7 @@ export default function App() {
               <a href="https://github.com/karanpandhare705876-del/Cosmic-angle-/actions/workflows/android-apk.yml">View APK build history on GitHub</a>
               <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
             </div>
-          ) : active === "providers" ? <AIConnections />          ) : active === "knowledge" ? <KnowledgeHub /> : active === "improve" ? <SelfImprovement /> : (
+          ) : active === "providers" ? <AIConnections /> : active === "knowledge" ? <KnowledgeHub /> : active === "improve" ? <SelfImprovement /> : (
 
             <div className="placeholder-panel"><span className="placeholder-icon">{current.icon}</span><h1>{current.label}</h1><span className="pill">PLANNED</span><p>This capability is reserved in the AETHER architecture. It is not implemented yet. We will add it with the required backend, permissions, security controls, and tests.</p><button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button></div>
           )}
