@@ -76,6 +76,32 @@ export default function App() {
     setChecks(null);
   }
 
+  function importProject(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as { files?: WorkspaceFile[] };
+        if (!Array.isArray(parsed.files) || parsed.files.length === 0 || parsed.files.some((item) => !item || typeof item.name !== "string" || typeof item.content !== "string" || typeof item.id !== "string")) throw new Error("Invalid project file");
+        setFiles(parsed.files);
+        setSelectedId(parsed.files[0].id);
+        setNotice("Project backup imported successfully");
+        setActive("workspace");
+      } catch { setNotice("Import failed: choose a valid AETHER project JSON backup"); }
+      event.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function deleteSelectedFile() {
+    if (!selected || files.length < 2) { setNotice("Keep at least one project file"); return; }
+    const remaining = files.filter((file) => file.id !== selected.id);
+    setFiles(remaining);
+    setSelectedId(remaining[0].id);
+    setNotice("Deleted " + selected.name);
+  }
+
   function exportProject() {
     const blob = new Blob([JSON.stringify({ name: "my-first-project", version: 1, files }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -176,7 +202,7 @@ export default function App() {
                 <div className="editor-panel"><div className="editor-tab"><span>●</span> {selected?.name ?? "Select a file"} <small>{selected?.language}</small></div>
                   <textarea className="code-editor" aria-label="Code editor" spellCheck={false} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Start writing your code..." />
                   <div className="editor-status"><span>Ln {totalLines}</span><span>{draft.length} characters</span><span>{selected?.language ?? "text"}</span></div>
-                  <div className="editor-actions"><button className="primary-action" onClick={saveFile} disabled={!selected || !dirty}>Save changes</button><button className="secondary-action" onClick={downloadFile} disabled={!selected}>Download file</button><button className="secondary-action" onClick={runChecks}>Basic checks</button><button className="secondary-action" onClick={() => { saveFile(); setPreview(true); }}>Run preview</button><button className="secondary-action" onClick={exportProject}>Export project</button></div>
+                  <div className="editor-actions"><button className="primary-action" onClick={saveFile} disabled={!selected || !dirty}>Save changes</button><button className="secondary-action" onClick={downloadFile} disabled={!selected}>Download file</button><button className="secondary-action" onClick={runChecks}>Basic checks</button><button className="secondary-action" onClick={() => { saveFile(); setPreview(true); }}>Run preview</button><button className="secondary-action" onClick={exportProject}>Export project</button><button className="secondary-action" onClick={deleteSelectedFile} disabled={files.length < 2}>Delete file</button><label className="secondary-action import-action">Import backup<input type="file" accept="application/json,.json" onChange={importProject} /></label></div>
                   {preview && <div className="preview-panel"><div className="preview-heading"><strong>LIVE PREVIEW</strong><button className="secondary-action" onClick={() => setPreview(false)}>Close preview</button></div><iframe title="AETHER project preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={previewDocument} /></div>}
                   {checks && <div className="check-results"><strong>Preflight report</strong>{checks.map((item, index) => <p key={index}>{item}</p>)}<small>These are basic text checks only. They do not prove the code compiles, runs, or is secure.</small></div>}
                 </div>
