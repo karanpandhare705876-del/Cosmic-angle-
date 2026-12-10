@@ -5,7 +5,7 @@ This registry distinguishes code integration from deployment configuration and r
 | Project / component | AETHER capability | Adoption method | Current status | Notes |
 |---|---|---|---|---|
 | Ollama | Local/remote model inference | Server-side API adapter | **Code adapter added; runtime not yet verified** | Configure `OLLAMA_BASE_URL` and `OLLAMA_MODELS`; no model files on Android. |
-| DeepSeek V4 | Cloud reasoning and coding model | Server-side OpenAI-compatible adapter | **Code adapter added; runtime not yet verified** | Configure `DEEPSEEK_API_KEY`; models allowlisted in the gateway: `deepseek-v4-pro`, `deepseek-v4-flash`. Official model/API availability and names should be rechecked before deployment. |
+| DeepSeek V4 | Cloud reasoning and coding model | Server-side OpenAI-compatible adapter | **Code adapter added; runtime not yet verified** | Configure `DEEPSEEK_API_KEY`; models allowlisted in the gateway: `deepseek-v4-pro` and `deepseek-flash` (current Flash model ID). |
 | OpenHands | Remote autonomous coding agent runtime | Authenticated Agent Server REST adapter | **Code adapter added; runtime not yet verified** | Configure Agent Server URL/session key and workspace root; AETHER maps a validated project ID to a pre-provisioned worker workspace and starts a task; no workspace files are copied from the browser yet. Agent Server must run in an isolated worker. |
 | DroidRun / Mobilerun | Android/iOS UI automation | Unified Mobilerun adapter | **Gateway adapter added; worker bridge not deployed** | Requires Portal/ADB device setup, scoped device access and monitored execution. |
 
@@ -25,7 +25,7 @@ AETHER now exposes an authenticated integration health registry and task-dispatc
 
 ## DeepSeek V4 gateway configuration
 
-Set `DEEPSEEK_API_KEY` as a server-only secret. The AETHER gateway calls the official OpenAI-compatible chat completions endpoint; keys are never sent to the browser. The current model allowlist is `deepseek-v4-pro` and `deepseek-v4-flash`. This adapter is a text-chat integration, not an autonomous coding agent by itself.
+Set `DEEPSEEK_API_KEY` as a server-only secret. The AETHER gateway calls the official OpenAI-compatible chat completions endpoint; keys are never sent to the browser. The current model allowlist is `deepseek-v4-pro` and `deepseek-flash`. The chat endpoint also forwards a bounded recent conversation history (up to 20 messages / 40 KB) to preserve context. This adapter is a text-chat integration, not an autonomous coding agent by itself.
 
 ## OpenHands Agent Server configuration
 
