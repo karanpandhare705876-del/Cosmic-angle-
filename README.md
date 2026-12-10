@@ -57,7 +57,7 @@ Never execute untrusted code on the application server without isolation. Keep s
 
 - `docs/AETHER_UNIVERSAL_INTELLIGENCE_MASTER_BLUEPRINT.md`: umbrella blueprint covering the full planned universal intelligence, agents, IDE, mobile/runtime, storage/resource, knowledge/science, animal intelligence, security and delivery architecture.\n- `docs/OPEN_SOURCE_INTEGRATION_ARCHITECTURE.md`: open-source adoption, AETHER white-label identity, adapter contracts, mobile/computer control, autonomous development, low-resource Android + cloud/edge placement, licensing, security, and phased integration.
 
-The app now includes a working local Knowledge Hub (create, search, source tracking, review status, export backup) and a local Controlled Self-Improvement proposal queue (create, approve, reject, reopen). The AI Connections screen is wired to the Node.js server gateway for OpenAI, Gemini, and Anthropic. Provider requests work only after the backend is deployed and its server-side provider keys and AETHER access token are configured. The proposal queue does not autonomously modify code or train models.
+The app now includes a working local Knowledge Hub (create, search, source tracking, review status, export backup) and a local Controlled Self-Improvement proposal queue (create, approve, reject, reopen). The AI Connections screen is wired to the Node.js server gateway for OpenAI, Gemini, Anthropic, DeepSeek V4, and Ollama. Provider requests work only after the backend is deployed and its server-side provider keys and AETHER access token are configured. The proposal queue does not autonomously modify code or train models.
 
 ## AI provider gateway MVP
 
@@ -78,4 +78,4 @@ A Node.js API server is included in `server/index.mjs`. It supports server-side 
 - Do not expose the gateway publicly without access control, provider spend limits, monitoring, and abuse protection.
 - Requests are currently non-streaming and limited to 12,000 message characters; basic in-memory rate limiting resets when the service restarts.
 - AI responses are untrusted suggestions. Do not automatically apply generated code or knowledge.
-- A provider is available only after its server-side environment key is configured.
+- A provider is available only after its server-side environment key is configured. DeepSeek V4 is exposed through the server-side OpenAI-compatible adapter; Ollama is configured as a remote server endpoint.
