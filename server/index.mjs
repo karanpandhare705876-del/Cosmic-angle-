@@ -49,11 +49,11 @@ function applyCors(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   return true;
 }
-async function readBody(req) {
+async function readBody(req, maxBytes = 32_000) {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 32_000) throw new Error("Request body too large");
+    if (raw.length > maxBytes) throw new Error("Request body too large");
   }
   return JSON.parse(raw || "{}");
 }
@@ -243,13 +243,48 @@ const server = createServer(async (req, res) => {
         return json(res, 202, { status: "accepted", engine: engine === "mobilerun" ? "Mobilerun" : "MobileUse", result });
       }
       if (req.method === "POST" && url.pathname === "/api/automation/execution/tasks") {
-        const body = await readBody(req);
+        const body = await readBody(req, 450_000);
         const task = String(body.task || "").trim();
         if (body.confirmed !== true) return json(res, 400, { error: "Confirm this remote execution task before starting it." });
         if (!task || task.length > 4000) return json(res, 400, { error: "Task must contain 1–4,000 characters." });
         const files = validateProjectFiles(body.files);
         const result = await dispatchIntegration("docker", { task, project: String(body.project || "default").slice(0, 64), files, policy: { non_root: true, read_only_root: true, network: "disabled_by_default", cpu_limit: "2", memory_mb: 2048, timeout_seconds: 300, no_host_mounts: true } }, 30_000);
         return json(res, 202, { status: "accepted", engine: "Docker execution worker", result });
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/automation/appium/sessions") {
+        const body = await readBody(req);
+        if (body.confirmed !== true) return json(res, 400, { error: "Confirm the Appium device session before connecting." });
+        const config = integrationConfig("appium");
+        if (!config) return json(res, 503, { error: "Configure APPIUM_SERVER_URL and APPIUM_SERVER_TOKEN on the AETHER server." });
+        const deviceId = String(body.deviceId || "").trim();
+        const allowed = (process.env.APPIUM_ALLOWED_DEVICE_IDS || "").split(",").map((value) => value.trim()).filter(Boolean);
+        if (!deviceId || !allowed.includes(deviceId)) return json(res, 403, { error: "Device ID is not in APPIUM_ALLOWED_DEVICE_IDS." });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15_000);
+        try {
+          const upstream = await fetch(config.base + "/session", {
+            method: "POST", signal: controller.signal,
+            headers: { Authorization: "Bearer " + config.token, "Content-Type": "application/json" },
+            body: JSON.stringify({ capabilities: { alwaysMatch: { platformName: "Android", "appium:automationName": "UiAutomator2", "appium:deviceName": deviceId, "appium:udid": deviceId, "appium:newCommandTimeout": 60 } } })
+          });
+          const data = await upstream.json().catch(() => ({}));
+          if (!upstream.ok) return json(res, 502, { error: "Appium could not create the approved device session.", detail: typeof data.value?.message === "string" ? data.value.message.slice(0, 300) : undefined });
+          const sessionId = String(data.value?.sessionId || data.sessionId || "");
+          if (!/^[a-zA-Z0-9-]{8,128}$/.test(sessionId)) return json(res, 502, { error: "Appium returned an invalid session identifier." });
+          return json(res, 201, { status: "session_created", sessionId, deviceId });
+        } finally { clearTimeout(timer); }
+      }
+      if (req.method === "DELETE" && /^\\/api\\/automation\\/appium\\/sessions\\/[a-zA-Z0-9-]{8,128}$/.test(url.pathname)) {
+        const config = integrationConfig("appium");
+        if (!config) return json(res, 503, { error: "Appium is not configured." });
+        const sessionId = url.pathname.split("/").pop();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10_000);
+        try {
+          const upstream = await fetch(config.base + "/session/" + sessionId, { method: "DELETE", signal: controller.signal, headers: { Authorization: "Bearer " + config.token } });
+          return json(res, upstream.ok ? 200 : 502, { status: upstream.ok ? "session_closed" : "close_failed", sessionId });
+        } finally { clearTimeout(timer); }
       }
       if (req.method === "GET" && url.pathname === "/api/openhands/health") {
         const base = String(process.env.OPENHANDS_AGENT_SERVER_URL || "").replace(/\/+$/, "");
