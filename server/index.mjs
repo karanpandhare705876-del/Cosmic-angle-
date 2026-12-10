@@ -374,7 +374,7 @@ const server = createServer(async (req, res) => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 10_000);
         try {
-          const upstream = await fetch(base + "/api/conversations/" + encodeURIComponent(openHandsEventsMatch[1]) + "/events", {
+          const upstream = await fetch(base + "/api/conversations/" + encodeURIComponent(openHandsEventsMatch[1]) + "/events/search?limit=50&sort_order=TIMESTAMP_DESC", {
             signal: controller.signal,
             headers: { "X-Session-API-Key": sessionKey }
           });
