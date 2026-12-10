@@ -62,11 +62,11 @@ function providerList() {
     { id: "openai", label: "OpenAI", configured: Boolean(process.env.OPENAI_API_KEY), models: ["gpt-4o-mini", "gpt-4.1-mini"] },
     { id: "gemini", label: "Google Gemini", configured: Boolean(process.env.GEMINI_API_KEY), models: ["gemini-2.0-flash", "gemini-2.5-flash"] },
     { id: "anthropic", label: "Anthropic Claude", configured: Boolean(process.env.ANTHROPIC_API_KEY), models: ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] },
-    { id: "deepseek", label: "DeepSeek", configured: Boolean(process.env.DEEPSEEK_API_KEY), models: ["deepseek-v4-pro", "deepseek-v4-flash"] },
+    { id: "deepseek", label: "DeepSeek", configured: Boolean(process.env.DEEPSEEK_API_KEY), models: ["deepseek-v4-pro", "deepseek-flash"] },
     { id: "ollama", label: "Ollama", configured: Boolean(process.env.OLLAMA_BASE_URL && process.env.OLLAMA_MODELS), models: (process.env.OLLAMA_MODELS || "").split(",").map((name) => name.trim()).filter(Boolean).slice(0, 30) }
   ];
 }
-async function askProvider(provider, model, message) {
+async function askProvider(provider, model, messages) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
@@ -77,7 +77,7 @@ async function askProvider(provider, model, message) {
       response = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST", signal: controller.signal,
         headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages: [{ role: "user", content: message }], temperature: 0.3 })
+        body: JSON.stringify({ model, messages, temperature: 0.3 })
       });
     } else if (provider === "anthropic") {
       const key = process.env.ANTHROPIC_API_KEY;
@@ -101,7 +101,7 @@ async function askProvider(provider, model, message) {
       response = await fetch(baseUrl.replace(/\/+$/, "") + "/api/chat", {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages: [{ role: "user", content: message }], stream: false })
+        body: JSON.stringify({ model, messages, stream: false })
       });
     } else if (provider === "gemini") {
       const key = process.env.GEMINI_API_KEY;
@@ -109,7 +109,7 @@ async function askProvider(provider, model, message) {
       response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: message }] }] })
+        body: JSON.stringify({ contents: messages.filter((item) => item.role !== "system").map((item) => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content }] })) })
       });
     } else {
       throw new Error("Unsupported provider.");
@@ -348,7 +348,16 @@ const server = createServer(async (req, res) => {
         const selected = providerList().find((item) => item.id === provider);
         if (!selected || !selected.models.includes(model)) return json(res, 400, { error: "Choose a supported provider and model." });
         if (!message || message.length > 12_000) return json(res, 400, { error: "Message must contain 1–12,000 characters." });
-        const reply = await askProvider(provider, model, message);
+        const supplied = Array.isArray(body.messages) ? body.messages.slice(-20) : [{ role: "user", content: message }];
+        const conversation = supplied.map((item) => {
+          const role = item?.role === "assistant" ? "assistant" : item?.role === "system" ? "system" : "user";
+          const content = String(item?.content || "").slice(0, 12_000);
+          if (!content.trim()) throw new Error("Conversation contains an empty message.");
+          return { role, content };
+        });
+        if (!conversation.length || conversation[conversation.length - 1].role !== "user" || conversation[conversation.length - 1].content !== message) conversation.push({ role: "user", content: message });
+        if (conversation.reduce((sum, item) => sum + item.content.length, 0) > 40_000) return json(res, 400, { error: "Recent conversation context exceeds the 40 KB limit." });
+        const reply = await askProvider(provider, model, conversation);
         return json(res, 200, { provider, model, reply });
       }
       return json(res, 404, { error: "API route not found." });
