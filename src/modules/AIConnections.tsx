@@ -27,6 +27,9 @@ export default function AIConnections() {
   const [busy, setBusy] = useState(false);
   const activeRequest = useRef<AbortController | null>(null);
   const [status, setStatus] = useState("Gateway not tested yet.");
+  const [ollamaModelName, setOllamaModelName] = useState("qwen2.5-coder:7b");
+  const [ollamaPulling, setOllamaPulling] = useState(false);
+  const [ollamaPullStatus, setOllamaPullStatus] = useState("");
 
   useEffect(() => {
     try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-50))); }
@@ -97,6 +100,50 @@ export default function AIConnections() {
     finally { setBusy(false); }
   }
 
+  async function pullOllamaModel() {
+    const name = ollamaModelName.trim();
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/.test(name) || name.includes("..") || name.endsWith("/")) { setOllamaPullStatus("Enter a valid Ollama model name."); return; }
+    if (!token.trim()) { setOllamaPullStatus("Connect the AETHER gateway first."); return; }
+    if (!window.confirm("Download " + name + " to the configured Ollama server? Model downloads can use several GB of disk space and bandwidth.")) return;
+    setOllamaPulling(true);
+    setOllamaPullStatus("Connecting to Ollama model registry...");
+    try {
+      const response = await fetch(baseUrl() + "/api/ollama/pull", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token.trim() }, body: JSON.stringify({ model: name }) });
+      if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error || "Ollama model download could not start."); }
+      if (!response.body) throw new Error("Streaming downloads are not supported by this browser.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let completed = false;
+      const processLine = (line: string) => {
+        if (!line.trim()) return;
+        const item = JSON.parse(line);
+        if (item.error) throw new Error(String(item.error).slice(0, 300));
+        const detail = [item.status, item.total && item.completed !== undefined ? Math.round(item.completed / item.total * 100) + "%" : ""].filter(Boolean).join(" · ");
+        if (detail) setOllamaPullStatus(name + ": " + detail);
+        if (item.status === "success") completed = true;
+      };
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || "";
+          for (const line of lines) processLine(line);
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) processLine(buffer);
+      } finally { reader.releaseLock(); }
+      if (!completed) throw new Error("Download stream ended before Ollama confirmed success.");
+      setOllamaPullStatus(name + " downloaded successfully. Refreshing installed models...");
+      await testConnection();
+      setProvider("ollama");
+      setModel(name);
+      setOllamaPullStatus(name + " is installed. Select it as your active model.");
+    } catch (error) { setOllamaPullStatus(error instanceof Error ? error.message : "Ollama download failed."); }
+    finally { setOllamaPulling(false); }
+  }
   async function sendMessage() {
     const text = prompt.trim();
     if (!text || busy) return;
