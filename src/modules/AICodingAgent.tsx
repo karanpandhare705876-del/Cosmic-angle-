@@ -27,6 +27,9 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
   const [checkingOpenHands, setCheckingOpenHands] = useState(false);
   const [runningOpenHands, setRunningOpenHands] = useState(false);
   const [openHandsTaskStatus, setOpenHandsTaskStatus] = useState("");
+  const [openHandsConversationId, setOpenHandsConversationId] = useState("");
+  const [openHandsEvents, setOpenHandsEvents] = useState("");
+  const [refreshingOpenHands, setRefreshingOpenHands] = useState(false);
 
   const target = files.find(file => file.id === targetId) ?? files[0];
   const tokenReady = Boolean(sessionStorage.getItem(TOKEN_KEY));
@@ -48,6 +51,23 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
     } finally { setCheckingOpenHands(false); }
   }
 
+  async function refreshOpenHandsEvents() {
+    if (!openHandsConversationId) return;
+    const token = sessionStorage.getItem(TOKEN_KEY) || "";
+    let gateway = localStorage.getItem(URL_KEY) || window.location.origin;
+    while (gateway.endsWith("/")) gateway = gateway.slice(0, -1);
+    if (!token) { setOpenHandsTaskStatus("Connect the AETHER gateway first."); return; }
+    setRefreshingOpenHands(true);
+    try {
+      const response = await fetch(gateway + "/api/openhands/conversations/" + encodeURIComponent(openHandsConversationId) + "/events", { headers: { Authorization: "Bearer " + token } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not retrieve OpenHands task events.");
+      setOpenHandsEvents(JSON.stringify(data.events, null, 2).slice(0, 24000));
+      setOpenHandsTaskStatus("Latest OpenHands event data refreshed. Refresh again to check new progress.");
+    } catch (error) {
+      setOpenHandsTaskStatus(error instanceof Error ? error.message : "Could not refresh OpenHands task events.");
+    } finally { setRefreshingOpenHands(false); }
+  }
   async function runOpenHandsTask() {
     const token = sessionStorage.getItem(TOKEN_KEY) || "";
     let gateway = localStorage.getItem(URL_KEY) || window.location.origin;
@@ -76,7 +96,10 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "OpenHands task could not be started.");
-      setOpenHandsTaskStatus("OpenHands accepted the task for project " + project + ". Synced " + String(data.filesSynced ?? files.length) + " files. Conversation ID: " + String(data.conversation?.conversation_id || data.conversation?.id || "created; ID not returned").slice(0, 120) + ". Task execution is remote; live event streaming and result retrieval are not yet integrated.");
+      const conversationId = String(data.conversation?.conversation_id || data.conversation?.id || "");
+      setOpenHandsConversationId(conversationId);
+      setOpenHandsEvents("");
+      setOpenHandsTaskStatus("OpenHands accepted the task for project " + project + ". Synced " + String(data.filesSynced ?? files.length) + " files. Conversation ID: " + (conversationId || "not returned") + ". Use Refresh task events to inspect progress.");
     } catch (error) {
       setOpenHandsTaskStatus(error instanceof Error ? error.message : "Could not start OpenHands task.");
     } finally { setRunningOpenHands(false); }
@@ -135,6 +158,8 @@ export default function AICodingAgent({ files, projectName, onApplyFile, onOpenW
       <p className="gateway-status">{openHandsStatus}</p>
       <div className="record-actions"><button className="primary-action" onClick={runOpenHandsTask} disabled={runningOpenHands || !request.trim() || !files.length}>{runningOpenHands ? "Starting OpenHands..." : "Run task with OpenHands"}</button></div>
       <p className="gateway-status">{openHandsTaskStatus || "OpenHands tasks require an explicit confirmation before project files are sent to the remote workspace."}</p>
+      {openHandsConversationId && <div className="record-actions"><button className="secondary-action" onClick={refreshOpenHandsEvents} disabled={refreshingOpenHands}>{refreshingOpenHands ? "Refreshing events..." : "Refresh task events"}</button><span className="record-status">Conversation {openHandsConversationId.slice(0, 14)}</span></div>}
+      {openHandsEvents && <pre className="agent-output">{openHandsEvents}</pre>}
       <p className="verification-disclaimer">AETHER can now send selected project files after your confirmation and request a task. This requires the same persistent workspace volume mounted on both servers and an explicit server-side safety switch. Live task-event streaming, task stop/resume and result retrieval are still being built.</p>
     </section>
     <section className="connection-panel">
