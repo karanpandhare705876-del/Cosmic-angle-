@@ -179,7 +179,7 @@ function validateProjectFiles(files) {
   return files.map((file) => {
     const name = String(file?.name || "");
     const content = String(file?.content || "");
-    if (!name || name.length > 180 || name.startsWith("/") || name.includes("\\\\") || name.split("/").some((part) => !part || part === "." || part === "..")) throw new Error("Invalid project file path.");
+    if (!name || name.length > 180 || name.startsWith("/") || name.includes("\\") || name.split("/").some((part) => !part || part === "." || part === "..")) throw new Error("Invalid project file path.");
     if (content.length > 80_000) throw new Error("A project file exceeds the 80 KB limit.");
     total += content.length;
     return { name, content };
@@ -275,7 +275,7 @@ const server = createServer(async (req, res) => {
           return json(res, 201, { status: "session_created", sessionId, deviceId });
         } finally { clearTimeout(timer); }
       }
-      if (req.method === "DELETE" && /^\\/api\\/automation\\/appium\\/sessions\\/[a-zA-Z0-9-]{8,128}$/.test(url.pathname)) {
+      if (req.method === "DELETE" && /^\/api\/automation\/appium\/sessions\/[a-zA-Z0-9-]{8,128}$/.test(url.pathname)) {
         const config = integrationConfig("appium");
         if (!config) return json(res, 503, { error: "Appium is not configured." });
         const sessionId = url.pathname.split("/").pop();
