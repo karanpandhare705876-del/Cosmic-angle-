@@ -147,7 +147,7 @@ const integrationDefinitions = {
 function integrationConfig(id) {
   const definition = integrationDefinitions[id];
   if (!definition) throw new Error("Unknown integration.");
-  const raw = String(process.env[definition.url] || "").trim().replace(/\\/+$/, "");
+  const raw = String(process.env[definition.url] || "").trim().replace(/\/+$/, "");
   const token = String(process.env[definition.token] || "");
   if (!raw || !token) return null;
   let parsed;
@@ -228,7 +228,7 @@ const server = createServer(async (req, res) => {
         const task = String(body.task || "").trim();
         const targetUrl = String(body.url || "").trim();
         if (body.confirmed !== true) return json(res, 400, { error: "Confirm this browser test before starting it." });
-        if (!task || task.length > 6000 || !/^https?:\\/\\//i.test(targetUrl) || targetUrl.length > 2048) return json(res, 400, { error: "Provide a valid HTTP(S) test URL and a task of 1–6,000 characters." });
+        if (!task || task.length > 6000 || !/^https?:\/\//i.test(targetUrl) || targetUrl.length > 2048) return json(res, 400, { error: "Provide a valid HTTP(S) test URL and a task of 1–6,000 characters." });
         const result = await dispatchIntegration("playwright", { task, url: targetUrl, project: String(body.project || "default").slice(0, 64), max_actions: 40, isolated_context: true });
         return json(res, 202, { status: "accepted", engine: "Playwright", result });
       }
