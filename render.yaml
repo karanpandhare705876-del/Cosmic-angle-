@@ -37,3 +37,5 @@ services:
         sync: false
       - key: OPENHANDS_WORKSPACE_ROOT
         value: /var/lib/aether/workspaces
+      - key: OPENHANDS_SHARED_WORKSPACE
+        value: "false"
