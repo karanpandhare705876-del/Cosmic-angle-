@@ -1,4 +1,5 @@
-import { lstat, mkdir, writeFile } from "node:fs/promises";
+import { lstat, mkdir, open, realpath } from "node:fs/promises";
+import { constants } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 const MAX_FILES = 30;
@@ -29,6 +30,8 @@ async function ensureRealDirectory(path, allowedRoot) {
   if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("Workspace path is not a real directory.");
   const root = resolve(allowedRoot);
   const actual = resolve(path);
+  const canonical = await realpath(path);
+  if (canonical !== actual) throw new Error("Workspace path contains a symbolic link.");
   const rel = relative(root, actual);
   if (rel.startsWith(".." + sep) || rel === ".." || isAbsolute(rel)) throw new Error("Workspace path escaped its configured root.");
 }
@@ -59,7 +62,8 @@ export async function syncOpenHandsWorkspace(rootPath, projectId, files) {
     } catch (error) {
       if (error?.code !== "ENOENT") throw error;
     }
-    await writeFile(target, file.content, { encoding: "utf8", mode: 0o600 });
+    const handle = await open(target, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o600);
+    try { await handle.writeFile(file.content, "utf8"); } finally { await handle.close(); }
   }
   return { workspace, filesWritten: filesToWrite.length, charactersWritten: filesToWrite.reduce((sum, file) => sum + file.content.length, 0) };
 }
