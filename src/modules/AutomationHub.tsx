@@ -12,6 +12,7 @@ export default function AutomationHub({ projectName, files }: Props) {
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [mode, setMode] = useState("browser");
   const [engine, setEngine] = useState("mobilerun");
+  const [executionBackend, setExecutionBackend] = useState("docker");
   const [task, setTask] = useState("");
   const [targetUrl, setTargetUrl] = useState("");
   const [appiumDeviceId, setAppiumDeviceId] = useState("");
@@ -53,7 +54,7 @@ export default function AutomationHub({ projectName, files }: Props) {
       const payload: Record<string, unknown> = mode === "appium" ? { deviceId: appiumDeviceId.trim(), confirmed: true } : { task: task.trim(), project: projectName, confirmed: true };
       if (mode === "playwright") payload.url = targetUrl.trim();
       if (mode === "mobile") { payload.engine = engine; payload.maxSteps = 12; }
-      if (mode === "execution") payload.files = files;
+      if (mode === "execution") { payload.files = files; payload.backend = executionBackend; }
       const response = await fetch(base + route, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token.trim() }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Task could not be started.");
@@ -85,6 +86,7 @@ export default function AutomationHub({ projectName, files }: Props) {
         <option value="mobile">Mobile device · Mobilerun / MobileUse</option>
         <option value="execution">Docker · isolated project execution</option><option value="appium">Appium · approved Android test session</option>
       </select></label>
+      {mode === "execution" && <label>Execution sandbox<select value={executionBackend} onChange={event => setExecutionBackend(event.target.value)}><option value="docker">Docker worker (recommended starting point)</option><option value="firecracker">Firecracker microVM worker (requires Linux/KVM)</option><option value="daytona">Daytona managed sandbox (optional)</option></select></label>}
       {mode === "mobile" && <label>Mobile agent<select value={engine} onChange={event => setEngine(event.target.value)}><option value="mobilerun">Mobilerun (Android / iOS)</option><option value="mobile-use">MobileUse (ADB Android)</option></select></label>}
       {mode === "appium" && <label>Approved Android device ID<input value={appiumDeviceId} onChange={event => setAppiumDeviceId(event.target.value)} placeholder="Device serial from APPIUM_ALLOWED_DEVICE_IDS" /></label>}
       {mode === "playwright" && <label>Test target URL<input value={targetUrl} onChange={event => setTargetUrl(event.target.value)} placeholder="https://your-test-site.example" /></label>}
