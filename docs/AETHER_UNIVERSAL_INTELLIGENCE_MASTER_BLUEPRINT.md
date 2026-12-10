@@ -384,3 +384,45 @@ AETHER will selectively adopt proven open-source projects through documented API
 
 ## 39. Open-Source Candidate Evaluation & Adoption Gate
 Candidates such as DroidRun/Mobilerun, MobileUse, mobile-harness, OpenHands, OpenCode/ACP-compatible agents, and scrcpy are evaluation candidates only. Each must pass current license, maintenance, API, Android compatibility, security, resource, privacy, and integration checks before selection. See `docs/OPEN_SOURCE_INTEGRATION_ARCHITECTURE.md` for the adapter contracts, white-label rules, candidate matrix, security gates, phases, and acceptance criteria.
+
+
+---
+
+# PART 11 – UNIVERSAL MOBILE/COMPUTER AGENT & CLOUD SOFTWARE FACTORY
+
+## 40. Product goal
+AETHER must be a single mobile-first assistant that can operate approved mobile apps, browsers and computers, and autonomously create, edit, verify, build and package other software projects—including applications similar to chat assistants, websites, games and Android apps.
+
+## 41. Selected open-source integration stack
+- **Ollama:** model inference adapter already added to the AETHER gateway; runtime configuration and live verification remain outstanding.
+- **OpenHands (MIT):** primary candidate coding-agent runtime, hosted remotely behind an AETHER-owned adapter.
+- **Browser Use (MIT) + Playwright (Apache-2.0):** browser agent for natural-language web workflows plus deterministic browser control and end-to-end tests.
+- **Mobilerun (MIT):** primary candidate for natural-language physical Android/iOS automation; its physical-device setup may require ADB and a Portal/accessibility companion.
+- **Appium (Apache-2.0):** supporting cross-platform app automation and repeatable mobile QA, not a substitute for an LLM reasoning agent.
+- **MobileUse (MIT):** alternative Android GUI agent to benchmark against Mobilerun before choosing one production path.
+- **Docker-based remote workers, then Firecracker (Apache-2.0) where suitable:** isolated project execution; Firecracker requires compatible Linux/KVM infrastructure and hardening.
+- **Daytona:** optional managed sandbox provider if it materially speeds delivery; evaluate service pricing, data handling and vendor lock-in before use.
+
+## 42. Android zero-toolchain operating model
+- The Android PWA is the control panel only: chat, task status, project files/diffs, previews, approvals and notifications.
+- Do not bundle full IDEs, compilers, SDKs, game engines or large model weights into the phone app.
+- Keep source projects and build artifacts in remote storage; sync only selected files and bounded previews/cache.
+- Run coding agents, terminal commands, dependency installs, builds, emulators and tests on isolated remote workers.
+- The user should not need to install a separate code editor or development toolchain on Android.
+- Direct control of the user's own physical Android apps is subject to Android OS permission boundaries and may require an explicitly installed companion/Portal or ADB setup. Without that, offer remote/cloud-device automation instead; never claim unrestricted physical-device control.
+
+## 43. Autonomous software factory workflow
+1. Understand the request and create a project plan.
+2. Create a remote workspace and Git branch/worktree.
+3. Inspect existing files, framework, dependencies and project structure.
+4. Generate/edit multiple files through reviewable patches.
+5. Run pre-execution checks and dependency/security scans.
+6. Execute builds and tests in isolated workers.
+7. Diagnose failures, patch and rerun checks.
+8. Produce preview, APK/web build or other artifact.
+9. Show changes, logs and verification evidence to the user.
+10. Require approval for production deployment, destructive operations, sensitive device actions and changes to AETHER's trusted core.
+11. Preserve snapshots and rollback capability.
+
+## 44. Integration status truthfulness
+The Ollama API adapter is the only new runtime-provider adapter added in this milestone; it is not yet live-verified. OpenHands, Mobilerun, Browser Use, Playwright, Appium, MobileUse, Firecracker and Daytona are selected/evaluation candidates, not yet installed or integrated. Each must be added in small increments with pinned versions, license/provenance checks, isolated tests and recorded evidence.
