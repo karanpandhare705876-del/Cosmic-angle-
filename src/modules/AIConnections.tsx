@@ -1,10 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Provider = { id: string; label: string; configured: boolean; models: string[] };
 type ChatMessage = { role: "you" | "aether"; text: string };
 const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude", ollama: "Ollama", deepseek: "DeepSeek" };
 const URL_KEY = "aether-gateway-url-v1";
 const TOKEN_KEY = "aether-gateway-token-session";
+const CHAT_KEY = "aether-core-chat-v1";
+function loadChat(): ChatMessage[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.slice(-50).filter((item): item is ChatMessage => (item?.role === "you" || item?.role === "aether") && typeof item?.text === "string").map((item) => ({ role: item.role, text: item.text.slice(0, 12000) }));
+  } catch { return []; }
+}
 
 export default function AIConnections() {
   const [gatewayUrl, setGatewayUrl] = useState(() => localStorage.getItem(URL_KEY) || window.location.origin);
@@ -13,7 +21,7 @@ export default function AIConnections() {
   const [provider, setProvider] = useState("openai");
   const [model, setModel] = useState("gpt-4o-mini");
   const [prompt, setPrompt] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(loadChat);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Gateway not tested yet.");
 
@@ -36,7 +44,7 @@ export default function AIConnections() {
       if (!response.ok) throw new Error(data.error || "Gateway connection failed.");
       const list = (data.providers || []) as Provider[];
       setProviders(list);
-      const first = list.find((item) => item.configured);
+      const first = list.find((item) => item.id === "deepseek" && item.configured) || list.find((item) => item.configured);
       if (first) { setProvider(first.id); setModel(first.models[0]); }
       setStatus("Connected. " + list.filter((item) => item.configured).length + " AI provider(s) configured on server.");
     } catch (error) { setStatus(error instanceof Error ? error.message : "Could not reach the gateway."); }
@@ -71,7 +79,7 @@ export default function AIConnections() {
   const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["llama3.2", "qwen2.5-coder:7b"] : provider === "deepseek" ? ["deepseek-v4-pro", "deepseek-flash"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
 
   return <div className="functional-module">
-    <div className="module-intro"><div><span className="eyebrow">SECURE SERVER-SIDE PROVIDER GATEWAY</span><h1>AI Connections</h1><p>Connect AETHER to supported AI providers through your own backend. Provider API keys stay on the server; the browser receives only the AI response.</p></div><span className="pill">GATEWAY MVP</span></div>
+    <div className="module-intro"><div><span className="eyebrow">AETHER CORE INTELLIGENCE</span><h1>AETHER Chat</h1><p>Your main AI assistant. Choose a connected model, continue conversations with context, and keep recent chat history on this device.</p></div><span className="pill">CORE CHAT</span></div>
     <section className="connection-panel">
       <h2>Gateway setup</h2>
       <label>Backend URL<input value={gatewayUrl} onChange={(event) => setGatewayUrl(event.target.value)} placeholder="https://your-aether-service.onrender.com" /></label>
@@ -80,7 +88,7 @@ export default function AIConnections() {
       <p className="gateway-status">{status}</p>
     </section>
     <section className="connection-panel provider-panel">
-      <h2>Available AI providers</h2>
+      <div className="record-actions"><h2>Core assistant</h2><button className="secondary-action" onClick={clearConversation} disabled={!messages.length || busy}>Clear conversation</button></div>
       <div className="provider-cards">{["openai","gemini","anthropic","deepseek","ollama"].map((id) => {
         const item = providers.find((entry) => entry.id === id);
         return <article className="provider-card" key={id}><strong>{labels[id]}</strong><span className={item?.configured ? "record-status verified" : "record-status"}>{item?.configured ? "Server key configured" : "Not connected"}</span><small>{item ? "Provider detected by gateway" : "Test gateway to check server setup"}</small></article>;
@@ -89,11 +97,11 @@ export default function AIConnections() {
         <label>Provider<select value={provider} onChange={(event) => { setProvider(event.target.value); const found = providers.find((item) => item.id === event.target.value); if (found?.models[0]) setModel(found.models[0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="deepseek">DeepSeek V4</option><option value="ollama">Ollama (local/remote server)</option></select></label>
         <label>Model<select value={model} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
       </div>
-      <div className="gateway-chat">{messages.length ? messages.map((message, index) => <article className={message.role === "you" ? "chat-message user-message" : "chat-message ai-message"} key={index}><small>{message.role === "you" ? "YOU" : "AETHER / AI"}</small><p>{message.text}</p></article>) : <div className="empty-state">Test the gateway, configure a provider, DeepSeek API key, or Ollama server on the backend, then send a test prompt.</div>}</div>
-      <label className="prompt-label">Message<textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask the selected AI provider..." /></label>
-      <button className="primary-action" onClick={sendMessage} disabled={busy || !prompt.trim()}>{busy ? "Waiting for AI..." : "Send to AI provider"}</button>
+      <div className="gateway-chat">{messages.length ? messages.map((message, index) => <article className={message.role === "you" ? "chat-message user-message" : "chat-message ai-message"} key={index}><small>{message.role === "you" ? "YOU" : "AETHER / AI"}</small><p>{message.text}</p></article>) : <div className="empty-state">Connect the gateway and configure an AI provider on the backend. Your conversation history is saved locally on this device.</div>}</div>
+      <label className="prompt-label">Message<textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Talk to AETHER..." /></label>
+      <button className="primary-action" onClick={sendMessage} disabled={busy || !prompt.trim()}>{busy ? "AETHER is thinking..." : "Send message"}</button>
     </section>
     <div className="notice-bar"><span className="status-dot" />Never paste provider API keys here. Configure provider keys as server environment secrets. For DeepSeek, set DEEPSEEK_API_KEY on the server. For Ollama, set OLLAMA_BASE_URL and OLLAMA_MODELS on the server. The gateway token is held in session storage only; do not share it.</div>
-    <section className="connection-panel"><h2>Deploy your private gateway</h2><p className="deploy-copy">A deployment blueprint is included as render.yaml. Create a Render service from this GitHub repository, then set AETHER_API_TOKEN and whichever provider keys you want to use. Add the deployed service URL above. This is a single-shared-token MVP, not multi-user production authentication.</p><a href="https://render.com/deploy" target="_blank" rel="noreferrer">Open Render deployment</a></section>
+    <section className="connection-panel"><h2>Deploy your private gateway</h2><p className="deploy-copy">A deployment blueprint is included as render.yaml. Create a Render service from this GitHub repository, then set AETHER_API_TOKEN and whichever provider keys you want to use. Add the deployed service URL above. This is a single-shared-token MVP, not multi-user production authentication. Chat history is stored only in this browser and is not synced across devices.</p><a href="https://render.com/deploy" target="_blank" rel="noreferrer">Open Render deployment</a></section>
   </div>;
 }
