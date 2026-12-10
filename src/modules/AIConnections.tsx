@@ -44,6 +44,33 @@ export default function AIConnections() {
     setStatus("Conversation cleared from this browser.");
   }
 
+  function exportConversation() {
+    const backup = {
+      schema: "aether-chat-v1",
+      exportedAt: new Date().toISOString(),
+      provider,
+      model,
+      messages
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "aether-chat-backup.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setStatus("Conversation backup exported to this device.");
+  }
+
+  async function copyMessage(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("Message copied to clipboard.");
+    } catch {
+      setStatus("Clipboard access was unavailable. Select and copy the message manually.");
+    }
+  }
+
   function baseUrl() { return gatewayUrl.trim().replace(/\/+$/, ""); }
   function saveConnection() {
     if (!/^https?:\/\//i.test(baseUrl())) { setStatus("Enter a valid gateway URL beginning with https://"); return; }
@@ -163,7 +190,7 @@ export default function AIConnections() {
       <p className="gateway-status">{memory.length}/4000 characters · Stored locally on this device</p>
     </section>
     <section className="connection-panel provider-panel">
-      <div className="record-actions"><h2>Core assistant</h2><button className="secondary-action" onClick={clearConversation} disabled={!messages.length || busy}>Clear conversation</button></div>
+      <div className="record-actions"><h2>Core assistant</h2><div className="record-actions"><button className="secondary-action" onClick={exportConversation} disabled={!messages.length}>Export chat</button><button className="secondary-action" onClick={clearConversation} disabled={!messages.length || busy}>New chat</button></div></div>
       <div className="provider-cards">{["openai","gemini","anthropic","deepseek","ollama"].map((id) => {
         const item = providers.find((entry) => entry.id === id);
         return <article className="provider-card" key={id}><strong>{labels[id]}</strong><span className={item?.configured ? "record-status verified" : "record-status"}>{item?.configured ? "Server key configured" : "Not connected"}</span><small>{item ? "Provider detected by gateway" : "Test gateway to check server setup"}</small></article>;
@@ -172,8 +199,8 @@ export default function AIConnections() {
         <label>Provider<select value={provider} onChange={(event) => { setProvider(event.target.value); const found = providers.find((item) => item.id === event.target.value); if (found?.models[0]) setModel(found.models[0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="deepseek">DeepSeek V4</option><option value="ollama">Ollama (local/remote server)</option></select></label>
         <label>Model<select value={model} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
       </div>
-      <div className="gateway-chat">{messages.length ? messages.map((message, index) => <article className={message.role === "you" ? "chat-message user-message" : "chat-message ai-message"} key={index}><small>{message.role === "you" ? "YOU" : "AETHER / AI"}</small><p>{message.text}</p></article>) : <div className="empty-state">Connect the gateway and configure an AI provider on the backend. Your conversation history is saved locally on this device.</div>}</div>
-      <label className="prompt-label">Message<textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Talk to AETHER..." /></label>
+      <div className="gateway-chat">{messages.length ? messages.map((message, index) => <article className={message.role === "you" ? "chat-message user-message" : "chat-message ai-message"} key={index}><small>{message.role === "you" ? "YOU" : "AETHER / AI"}</small><p>{message.text}</p><button type="button" className="secondary-action" onClick={() => copyMessage(message.text)} aria-label="Copy message">Copy</button></article>) : <div className="empty-state">Connect the gateway and configure an AI provider on the backend. Your conversation history is saved locally on this device.</div>}</div>
+      <label className="prompt-label">Message<textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void sendMessage(); } }} placeholder="Talk to AETHER... (Enter to send · Shift+Enter for a new line)" /></label>
       <div className="record-actions"><button className="primary-action" onClick={sendMessage} disabled={busy || !prompt.trim()}>{busy ? "AETHER is thinking..." : "Send message"}</button>{busy && <button className="secondary-action" onClick={() => activeRequest.current?.abort()}>Cancel request</button>}</div>
     </section>
     <div className="notice-bar"><span className="status-dot" />Never paste provider API keys here. Configure provider keys as server environment secrets. For DeepSeek, set DEEPSEEK_API_KEY on the server. For Ollama, set OLLAMA_BASE_URL and OLLAMA_MODELS on the server. The gateway token is held in session storage only; do not share it.</div>
