@@ -79,10 +79,50 @@ export default function AIConnections() {
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token.trim() },
         body: JSON.stringify({ provider, model, message: text, messages: [...messages.slice(-18), { role: "you" as const, text }].map((item) => ({ role: item.role === "you" ? "user" : "assistant", content: item.text })) })
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "AI request failed.");
-      setMessages((old) => [...old, { role: "aether", text: "[" + (labels[data.provider] || data.provider) + " · " + data.model + "]\n" + data.reply }]);
-      setStatus("AI response received. Verify important information before using it.");
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "AI request failed.");
+      }
+      if (!response.body) throw new Error("This browser does not support streamed responses.");
+      setMessages((old) => [...old, { role: "aether", text: "[" + (labels[provider] || provider) + " · " + model + "]\n" }]);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let received = false;
+      const handleEvent = (block: string) => {
+        const lines = block.split(/\r?\n/);
+        const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
+        const dataLine = lines.find((line) => line.startsWith("data:"))?.slice(5).trim();
+        if (!dataLine) return;
+        let data: any;
+        try { data = JSON.parse(dataLine); } catch { return; }
+        if (eventName === "delta" && typeof data.text === "string") {
+          received = true;
+          setMessages((old) => {
+            const next = [...old];
+            const last = next[next.length - 1];
+            if (last?.role === "aether") next[next.length - 1] = { ...last, text: last.text + data.text };
+            return next;
+          });
+        } else if (eventName === "error") {
+          throw new Error(data.error || "AI streaming failed.");
+        } else if (eventName === "done") {
+          setStatus("AI response received. Verify important information before using it.");
+        }
+      };
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split(/\r?\n\r?\n/);
+          buffer = blocks.pop() || "";
+          for (const block of blocks) handleEvent(block);
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) handleEvent(buffer);
+        if (!received) throw new Error("The provider returned an empty streamed response.");
+      } finally { reader.releaseLock(); }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         setStatus("Request cancelled. The server was asked to stop the provider request.");
