@@ -153,6 +153,8 @@ export default function AIConnections() {
     setBusy(true);
     const controller = new AbortController();
     activeRequest.current = controller;
+    let assistantPlaceholder = "";
+    let received = false;
     try {
       const response = await fetch(baseUrl() + "/api/chat", {
         signal: controller.signal,
@@ -169,7 +171,6 @@ export default function AIConnections() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let received = false;
       const handleEvent = (block: string) => {
         const lines = block.split(/\r?\n/);
         const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
@@ -205,6 +206,9 @@ export default function AIConnections() {
         if (!received) throw new Error("The provider returned an empty streamed response.");
       } finally { reader.releaseLock(); }
     } catch (error) {
+      if (assistantPlaceholder && !received) {
+        setMessages((old) => old[old.length - 1]?.role === "aether" && old[old.length - 1].text === assistantPlaceholder ? old.slice(0, -1) : old);
+      }
       if (error instanceof Error && error.name === "AbortError") {
         setStatus("Request cancelled. The server was asked to stop the provider request.");
       } else {
