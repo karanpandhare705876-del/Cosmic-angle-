@@ -94,6 +94,20 @@ export default function CodeVerification({ files, projectName, onOpenWorkspace }
       <div className="verification-summary"><div><strong>{errors}</strong><small>Errors</small></div><div><strong>{warnings}</strong><small>Warnings</small></div><div><strong>{findings.length - errors - warnings}</strong><small>Notes</small></div><span>Scanned {scannedAt}</span></div>
       {findings.map((item, index) => <article className="verification-finding" key={item.file + index}><span className={`finding-severity ${item.severity}`}>{item.severity}</span><div><strong>{item.file}</strong><p>{item.message}</p></div></article>)}
     </section> : <div className="empty-state">No report yet. Run project checks to inspect every file in the active project.</div>}
+    <section className="verification-panel">
+      <div className="verification-project"><span>FUTURE EXPANSION · PLANNED</span><strong>Verification Intelligence Roadmap</strong><small>These capabilities are reserved in the architecture; they are not active checks yet.</small></div>
+      <div className="verification-future-grid">
+        <article><strong>1. Deeper code analysis</strong><p>Real language parsers, compiler diagnostics, TypeScript checks, lint rules, dead-code detection, complexity and maintainability analysis.</p></article>
+        <article><strong>2. Security intelligence</strong><p>Secret and credential scanning, SAST, dependency CVE and license checks, unsafe API detection, threat-model rules, and configuration/container/IaC scanning.</p></article>
+        <article><strong>3. Test intelligence</strong><p>AI-assisted unit and integration test generation, regression suites, end-to-end browser tests, coverage reports, mutation testing, property-based tests, and fuzz testing.</p></article>
+        <article><strong>4. Isolated runtime lab</strong><p>Per-project containers or microVMs, resource quotas, filesystem isolation, network allowlists, timeouts, disposable environments, and reproducible test runs.</p></article>
+        <article><strong>5. AI repair and review</strong><p>Root-cause analysis, minimal multi-file patches, diff previews, independent reviewer agents, test-after-fix loops, regression comparison, and one-click undo.</p></article>
+        <article><strong>6. Release assurance</strong><p>CI quality gates, build matrices across web/PWA/Android/desktop, SBOM and artifact provenance, signed releases, staged rollout checks, monitoring, and rollback readiness.</p></article>
+        <article><strong>7. Adaptive quality profiles</strong><p>Beginner, standard, strict, production, and custom policies; project-specific baselines; risk-based prioritization; privacy-aware audit history.</p></article>
+        <article><strong>8. Controlled self-improvement</strong><p>Learn from approved fixes and test outcomes, benchmark proposed checker improvements, version rule packs, require owner approval, and preserve rollback baselines.</p></article>
+      </div>
+      <p className="verification-disclaimer"><strong>Execution boundary:</strong> static analysis, compiler/build checks, and runtime tests will be reported as separate evidence levels. A clean static scan will never be presented as proof that an application ran correctly or is secure.</p>
+    </section>
     <div className="verification-disclaimer"><strong>Verification boundary</strong><p>These are fast heuristic checks, not a full TypeScript/JavaScript compiler, dependency audit, isolated runtime test, or proof that code is safe. A clean report means only that these checks did not detect a listed issue.</p></div>
   </div>;
 }
