@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "build:mobile": "tsc --noEmit && vite build --mode mobile",
     "cap:sync": "cap sync android",
     "start:server": "node server/index.mjs"
@@ -25,7 +26,8 @@
     "vite": "^6.0.5",
     "@vitejs/plugin-react": "^4.3.4",
     "vite-plugin-pwa": "^0.21.1",
-    "@capacitor/cli": "^7.4.3"
+    "@capacitor/cli": "^7.4.3",
+    "vitest": "^2.1.9"
   },
   "engines": {
     "node": ">=20"
