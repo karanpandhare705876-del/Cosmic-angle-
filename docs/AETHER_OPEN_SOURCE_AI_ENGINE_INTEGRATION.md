@@ -80,3 +80,8 @@ AETHER owns its product name, logo, navigation, and user-facing design. Keep req
 - AETHER: no secret leakage, no direct mobile access to privileged services, rate limits, safe failure behavior, and successful CI plus end-to-end tests.
 
 This is a staged integration roadmap. A listed future capability is not implemented merely because it appears here.
+
+
+## Ollama model management update
+
+AETHER Chat now provides a user-confirmed model download control. The AETHER gateway validates model identifiers, proxies Ollama's `/api/pull` NDJSON stream, enforces a 20-minute timeout, and reports download progress in the UI. Installed models are refreshed through the existing provider discovery endpoint. Model deletion is intentionally not exposed until a stronger destructive-action review flow is implemented.
