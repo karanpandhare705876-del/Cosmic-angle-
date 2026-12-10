@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { consumeProviderStream } from "./providerStream.mjs";
-import { syncOpenHandsWorkspace } from "./openhandsWorkspace.mjs";
+import { prepareOpenHandsRemoteWorkspace } from "./openhandsRemoteWorkspace.mjs";
 
 const port = Number(process.env.PORT || 8787);
 const host = process.env.HOST || "0.0.0.0";
@@ -358,8 +358,7 @@ const server = createServer(async (req, res) => {
       if (req.method === "GET" && url.pathname === "/api/openhands/health") {
         const base = String(process.env.OPENHANDS_AGENT_SERVER_URL || "").replace(/\/+$/, "");
         const key = process.env.OPENHANDS_SESSION_API_KEY || "";
-        const sharedWorkspace = process.env.OPENHANDS_SHARED_WORKSPACE === "true";
-        if (!base || !key || !sharedWorkspace) return json(res, 200, { configured: false, status: "not_configured", reason: !sharedWorkspace ? "A shared workspace volume must be explicitly configured." : undefined });
+        if (!base || !key) return json(res, 200, { configured: false, status: "not_configured" });
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8_000);
         try {
@@ -387,26 +386,24 @@ const server = createServer(async (req, res) => {
       if (req.method === "POST" && url.pathname === "/api/openhands/tasks") {
         const base = String(process.env.OPENHANDS_AGENT_SERVER_URL || "").replace(/\/+$/, "");
         const sessionKey = process.env.OPENHANDS_SESSION_API_KEY || "";
-        if (process.env.OPENHANDS_SHARED_WORKSPACE !== "true") return json(res, 503, { error: "OpenHands needs an explicitly configured shared workspace volume mounted at the same path on the AETHER gateway and Agent Server." });
         const llmKey = process.env.OPENHANDS_LLM_API_KEY || process.env.DEEPSEEK_API_KEY || "";
         const model = process.env.OPENHANDS_LLM_MODEL || "deepseek/deepseek-v4-pro";
         const llmBase = process.env.OPENHANDS_LLM_BASE_URL || (process.env.DEEPSEEK_API_KEY ? "https://api.deepseek.com" : "");
         if (!base || !sessionKey) return json(res, 503, { error: "OpenHands Agent Server is not configured. Set OPENHANDS_AGENT_SERVER_URL and OPENHANDS_SESSION_API_KEY." });
         if (!llmKey) return json(res, 503, { error: "Set OPENHANDS_LLM_API_KEY or DEEPSEEK_API_KEY on the AETHER server." });
-        const body = await readBody(req);
+        const body = await readBody(req, 500_000);
         if (body.confirmed !== true) return json(res, 400, { error: "Explicitly confirm this OpenHands coding task before starting it." });
         const project = safeProjectId(body.project);
         const task = String(body.task || "").trim();
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(project)) return json(res, 400, { error: "Project ID may contain only letters, numbers, underscores and hyphens." });
         if (!task || task.length > 12_000) return json(res, 400, { error: "Task must contain 1–12,000 characters." });
-        const workspaceRoot = resolve(process.env.OPENHANDS_WORKSPACE_ROOT || "/var/lib/aether/workspaces");
-        let synced;
+        let remoteWorkspace;
         try {
-          synced = await syncOpenHandsWorkspace(workspaceRoot, project, body.files);
+          remoteWorkspace = await prepareOpenHandsRemoteWorkspace(base, sessionKey, project, body.files);
         } catch (error) {
-          return json(res, 400, { error: error instanceof Error ? error.message : "Could not safely prepare the OpenHands workspace." });
+          return json(res, 400, { error: error instanceof Error ? error.message : "Could not safely prepare the remote OpenHands workspace." });
         }
-        const workspace = synced.workspace;
+        const { workspace } = remoteWorkspace;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15_000);
         try {
@@ -423,7 +420,7 @@ const server = createServer(async (req, res) => {
           });
           const data = await upstream.json().catch(() => ({}));
           if (!upstream.ok) return json(res, upstream.status === 429 ? 429 : 502, { error: "OpenHands could not start the task.", detail: typeof data.detail === "string" ? data.detail.slice(0, 300) : undefined });
-          return json(res, 202, { status: "started", agent: "OpenHands", model, project, filesSynced: synced.filesWritten, charactersSynced: synced.charactersWritten, conversation: data });
+          return json(res, 202, { status: "started", agent: "OpenHands", model, project, filesSynced: remoteWorkspace.filesWritten, charactersSynced: remoteWorkspace.charactersWritten, conversation: data });
         } finally { clearTimeout(timer); }
       }
       if (req.method === "POST" && url.pathname === "/api/chat") {
