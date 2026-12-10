@@ -59,11 +59,11 @@ async function readBody(req, maxBytes = 32_000) {
   return JSON.parse(raw || "{}");
 }
 async function providerList() {
-  const ollamaBase = String(process.env.OLLAMA_BASE_URL || "").trim().replace(/\\/+$/, "");
+  const ollamaBase = String(process.env.OLLAMA_BASE_URL || "").trim().replace(/\/+$/, "");
   const configuredOllamaModels = (process.env.OLLAMA_MODELS || "").split(",").map((name) => name.trim()).filter(Boolean).slice(0, 30);
   let ollamaModels = configuredOllamaModels;
   let ollamaReachable = false;
-  if (ollamaBase && /^https?:\\/\\//i.test(ollamaBase)) {
+  if (ollamaBase && /^https?:\/\//i.test(ollamaBase)) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4000);
     try {
