@@ -79,6 +79,7 @@ async function providerList() {
     finally { clearTimeout(timer); }
   }
   return [
+    { id: "groq", label: "Groq · AETHER Core", configured: Boolean(process.env.GROQ_API_KEY), models: ["openai/gpt-oss-20b"] },
     { id: "openai", label: "OpenAI", configured: Boolean(process.env.OPENAI_API_KEY), models: ["gpt-4o-mini", "gpt-4.1-mini"] },
     { id: "gemini", label: "Google Gemini", configured: Boolean(process.env.GEMINI_API_KEY), models: ["gemini-2.0-flash", "gemini-2.5-flash"] },
     { id: "anthropic", label: "Anthropic Claude", configured: Boolean(process.env.ANTHROPIC_API_KEY), models: ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] },
@@ -96,7 +97,15 @@ async function askProvider(provider, model, messages, requestSignal, onDelta, us
   const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
     let response;
-    if (provider === "openai") {
+    if (provider === "groq") {
+      const key = process.env.GROQ_API_KEY;
+      if (!key) throw new Error("AETHER Core is not configured. Add GROQ_API_KEY to the server environment.");
+      response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST", signal: controller.signal,
+        headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, ...messages], temperature: 0.3, ...(onDelta ? { stream: true } : {}) })
+      });
+    } else if (provider === "openai") {
       const key = process.env.OPENAI_API_KEY;
       if (!key) throw new Error("OpenAI provider is not configured on the server.");
       response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -150,7 +159,7 @@ async function askProvider(provider, model, messages, requestSignal, onDelta, us
       throw error;
     }
     let text = "";
-    if (provider === "openai" || provider === "deepseek") text = data?.choices?.[0]?.message?.content || "";
+    if (provider === "openai" || provider === "deepseek" || provider === "groq") text = data?.choices?.[0]?.message?.content || "";
     if (provider === "anthropic") text = Array.isArray(data?.content) ? data.content.filter((part) => part.type === "text").map((part) => part.text).join("\n") : "";
     if (provider === "gemini") text = data?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n") || "";
     if (provider === "ollama") text = data?.message?.content || "";
