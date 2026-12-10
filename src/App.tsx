@@ -34,7 +34,7 @@ const sections = [
   { id: "intelligence", label: "Intelligence Modules", icon: "◎" },
   { id: "security", label: "Security Center", icon: "⬡" },
   { id: "deploy", label: "Deployment", icon: "↗" },
-  { id: "providers", label: "AI Connections", icon: "⌁" },
+  { id: "providers", label: "AETHER Chat", icon: "⌁" },
   { id: "automation", label: "Device & Browser Control", icon: "◎" },
   { id: "knowledge", label: "Knowledge Hub", icon: "▧" },
   { id: "improve", label: "Self-Improvement", icon: "⟳" }
