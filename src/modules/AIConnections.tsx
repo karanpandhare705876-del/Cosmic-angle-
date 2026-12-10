@@ -2,7 +2,7 @@ import { useState } from "react";
 
 type Provider = { id: string; label: string; configured: boolean; models: string[] };
 type ChatMessage = { role: "you" | "aether"; text: string };
-const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude", ollama: "Ollama" };
+const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude", ollama: "Ollama", deepseek: "DeepSeek" };
 const URL_KEY = "aether-gateway-url-v1";
 const TOKEN_KEY = "aether-gateway-token-session";
 
@@ -68,7 +68,7 @@ export default function AIConnections() {
   }
 
   const selected = providers.find((item) => item.id === provider);
-  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["llama3.2", "qwen2.5-coder:7b"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
+  const models = selected?.models || (provider === "gemini" ? ["gemini-2.0-flash", "gemini-2.5-flash"] : provider === "anthropic" ? ["claude-3-5-haiku-latest", "claude-sonnet-4-20250514"] : provider === "ollama" ? ["llama3.2", "qwen2.5-coder:7b"] : provider === "deepseek" ? ["deepseek-v4-pro", "deepseek-v4-flash"] : ["gpt-4o-mini", "gpt-4.1-mini"]);
 
   return <div className="functional-module">
     <div className="module-intro"><div><span className="eyebrow">SECURE SERVER-SIDE PROVIDER GATEWAY</span><h1>AI Connections</h1><p>Connect AETHER to supported AI providers through your own backend. Provider API keys stay on the server; the browser receives only the AI response.</p></div><span className="pill">GATEWAY MVP</span></div>
@@ -81,19 +81,19 @@ export default function AIConnections() {
     </section>
     <section className="connection-panel provider-panel">
       <h2>Available AI providers</h2>
-      <div className="provider-cards">{["openai","gemini","anthropic","ollama"].map((id) => {
+      <div className="provider-cards">{["openai","gemini","anthropic","deepseek","ollama"].map((id) => {
         const item = providers.find((entry) => entry.id === id);
         return <article className="provider-card" key={id}><strong>{labels[id]}</strong><span className={item?.configured ? "record-status verified" : "record-status"}>{item?.configured ? "Server key configured" : "Not connected"}</span><small>{item ? "Provider detected by gateway" : "Test gateway to check server setup"}</small></article>;
       })}</div>
       <div className="chat-controls">
-        <label>Provider<select value={provider} onChange={(event) => { setProvider(event.target.value); const found = providers.find((item) => item.id === event.target.value); if (found?.models[0]) setModel(found.models[0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="ollama">Ollama (local/remote server)</option></select></label>
+        <label>Provider<select value={provider} onChange={(event) => { setProvider(event.target.value); const found = providers.find((item) => item.id === event.target.value); if (found?.models[0]) setModel(found.models[0]); }}><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option><option value="deepseek">DeepSeek V4</option><option value="ollama">Ollama (local/remote server)</option></select></label>
         <label>Model<select value={model} onChange={(event) => setModel(event.target.value)}>{models.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
       </div>
-      <div className="gateway-chat">{messages.length ? messages.map((message, index) => <article className={message.role === "you" ? "chat-message user-message" : "chat-message ai-message"} key={index}><small>{message.role === "you" ? "YOU" : "AETHER / AI"}</small><p>{message.text}</p></article>) : <div className="empty-state">Test the gateway, configure a provider or Ollama server on the backend, then send a test prompt.</div>}</div>
+      <div className="gateway-chat">{messages.length ? messages.map((message, index) => <article className={message.role === "you" ? "chat-message user-message" : "chat-message ai-message"} key={index}><small>{message.role === "you" ? "YOU" : "AETHER / AI"}</small><p>{message.text}</p></article>) : <div className="empty-state">Test the gateway, configure a provider, DeepSeek API key, or Ollama server on the backend, then send a test prompt.</div>}</div>
       <label className="prompt-label">Message<textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask the selected AI provider..." /></label>
       <button className="primary-action" onClick={sendMessage} disabled={busy || !prompt.trim()}>{busy ? "Waiting for AI..." : "Send to AI provider"}</button>
     </section>
-    <div className="notice-bar"><span className="status-dot" />Never paste provider API keys here. Configure provider keys as server environment secrets. For Ollama, set OLLAMA_BASE_URL and OLLAMA_MODELS on the server. The gateway token is held in session storage only; do not share it.</div>
+    <div className="notice-bar"><span className="status-dot" />Never paste provider API keys here. Configure provider keys as server environment secrets. For DeepSeek, set DEEPSEEK_API_KEY on the server. For Ollama, set OLLAMA_BASE_URL and OLLAMA_MODELS on the server. The gateway token is held in session storage only; do not share it.</div>
     <section className="connection-panel"><h2>Deploy your private gateway</h2><p className="deploy-copy">A deployment blueprint is included as render.yaml. Create a Render service from this GitHub repository, then set AETHER_API_TOKEN and whichever provider keys you want to use. Add the deployed service URL above. This is a single-shared-token MVP, not multi-user production authentication.</p><a href="https://render.com/deploy" target="_blank" rel="noreferrer">Open Render deployment</a></section>
   </div>;
 }
