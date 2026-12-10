@@ -334,6 +334,23 @@ const server = createServer(async (req, res) => {
           return json(res, 200, { configured: true, reachable: health.ok, status: health.ok ? "reachable" : "unavailable" });
         } finally { clearTimeout(timer); }
       }
+      const openHandsEventsMatch = url.pathname.match(/^\/api\/openhands\/conversations\/([a-zA-Z0-9_-]{1,128})\/events$/);
+      if (req.method === "GET" && openHandsEventsMatch) {
+        const base = String(process.env.OPENHANDS_AGENT_SERVER_URL || "").replace(/\/+$/, "");
+        const sessionKey = process.env.OPENHANDS_SESSION_API_KEY || "";
+        if (!base || !sessionKey) return json(res, 503, { error: "OpenHands is not configured." });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10_000);
+        try {
+          const upstream = await fetch(base + "/api/conversations/" + encodeURIComponent(openHandsEventsMatch[1]) + "/events", {
+            signal: controller.signal,
+            headers: { "X-Session-API-Key": sessionKey }
+          });
+          const data = await upstream.json().catch(() => ({}));
+          if (!upstream.ok) return json(res, upstream.status === 404 ? 404 : 502, { error: "Could not retrieve OpenHands task events." });
+          return json(res, 200, { conversationId: openHandsEventsMatch[1], events: data });
+        } finally { clearTimeout(timer); }
+      }
       if (req.method === "POST" && url.pathname === "/api/openhands/tasks") {
         const base = String(process.env.OPENHANDS_AGENT_SERVER_URL || "").replace(/\/+$/, "");
         const sessionKey = process.env.OPENHANDS_SESSION_API_KEY || "";
