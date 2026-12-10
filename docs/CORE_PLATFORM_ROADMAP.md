@@ -63,3 +63,11 @@ The Code Verification subsystem will grow into a layered reliability and release
 5. Security and release assurance — defined scans and release controls, never a blanket claim that software is “100% secure”.
 
 Every report should identify which levels actually ran, tool versions, project revision, timestamp, findings, skipped checks, and limitations. AI-generated output is advisory until independently checked. Production deployment, permission escalation, and changes to AETHER's own trusted policies require explicit owner approval.
+
+
+## Core AETHER Chat milestone (December 2026)
+- The primary AETHER Chat surface is now the core assistant entry in the navigation.
+- Chat sends a bounded recent conversation history to the selected provider; server-side AETHER identity/safety instructions are applied without exposing provider keys to the browser.
+- The browser stores up to 50 recent chat messages locally with a clear-conversation control. This is device-local history, not cloud account memory or cross-device synchronization.
+- DeepSeek V4 Pro is the preferred provider when configured; other configured providers remain selectable.
+- Remaining core-chat work: verified live provider deployment, streaming/cancellation, durable encrypted account memory, tool permissions, multimodal file/image understanding, and automated evaluations.
