@@ -48,3 +48,11 @@ npm run build:mobile
 
 ## Security principles
 Never execute untrusted code on the application server without isolation. Keep secrets server-side, validate inputs, apply least-privilege permissions, and distinguish static analysis from actual runtime verification.
+
+
+## AI provider and learning architecture
+- `docs/AI_PROVIDER_ARCHITECTURE.md`: multi-provider gateway, provider adapters, encrypted server-side secrets, routing, usage controls, and user consent.
+- `docs/KNOWLEDGE_AND_SELF_IMPROVEMENT.md`: versioned knowledge, feedback learning, external AI review, evaluation gates, approval, and rollback.
+- `docs/CORE_PLATFORM_ROADMAP.md`: staged priority order from Android app and cloud workspace through AI services and secure agent execution.
+
+The app now includes navigation panels for AI Connections, Knowledge Hub, and Controlled Self-Improvement. These panels communicate the planned architecture; they do not claim that provider APIs or autonomous learning are already connected.
