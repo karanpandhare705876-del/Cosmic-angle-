@@ -32,17 +32,6 @@ const sections = [
 
 type SectionId = typeof sections[number]["id"];
 
-function loadFiles(): WorkspaceFile[] {
-  try {
-    const saved = localStorage.getItem("aether-workspace-files");
-    if (saved) {
-      const parsed = JSON.parse(saved) as WorkspaceFile[];
-      if (Array.isArray(parsed) && parsed.length) return parsed;
-    }
-  } catch { /* Use the starter workspace if browser storage is unavailable. */ }
-  return starterFiles;
-}
-
 export default function App() {
   const [active, setActive] = useState<SectionId>("overview");
   const [projects, setProjects] = useState<WorkspaceProject[]>(loadProjects);
