@@ -11,6 +11,7 @@ This registry distinguishes code integration from deployment configuration and r
 
 | MobileUse | Alternative Android GUI agent | Remote service adapter | **Gateway adapter added; worker bridge not deployed** | MIT; ADB-based Android automation; keep as a separately benchmarked alternative to Mobilerun. |
 | Appium | Deterministic mobile app automation/testing | Authenticated WebDriver health/session adapter | **Health + restricted Android session routes added; runtime not verified** | Apache-2.0; device IDs must be explicitly allowlisted; not a reasoning agent. |
+| Docker execution worker | Isolated remote project execution | Authenticated bounded job adapter | **Gateway adapter added; disposable worker not deployed** | Worker must enforce non-root, no host mounts, resource/time limits and default-deny network independently. |
 | Browser Use | Natural-language browser agent | Authenticated remote worker adapter | **Gateway task adapter added; Browser Use worker not deployed** | MIT; worker must run the upstream library/CLI; hosted cloud may cost. |
 | Playwright | Browser control, web app tests | Authenticated remote test-worker adapter | **Gateway task adapter added; Playwright worker not deployed** | Apache-2.0; browser binaries and tests remain on remote worker, not Android. |
 
