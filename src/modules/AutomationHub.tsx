@@ -45,7 +45,7 @@ export default function AutomationHub({ projectName, files }: Props) {
     if (!save() || !token.trim()) { setStatus("Connect to the AETHER gateway first."); return; }
     if (!confirmed) { setStatus("Confirm that you authorize this task before it is sent to a remote worker."); return; }
     const route = mode === "browser" ? "/api/automation/browser/tasks" : mode === "playwright" ? "/api/automation/playwright/tasks" : mode === "mobile" ? "/api/automation/mobile/tasks" : "/api/automation/execution/tasks";
-    if (mode === "playwright" && !/^https?:\\/\\//i.test(targetUrl.trim())) { setStatus("Enter a valid HTTP(S) URL for the Playwright test."); return; }
+    if (mode === "playwright" && !/^https?:\/\//i.test(targetUrl.trim())) { setStatus("Enter a valid HTTP(S) URL for the Playwright test."); return; }
     setBusy(true); setResult("");
     try {
       const payload: Record<string, unknown> = { task: task.trim(), project: projectName, confirmed: true };
