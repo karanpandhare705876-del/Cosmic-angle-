@@ -235,7 +235,18 @@ export default function App() {
             <div className="section-heading"><div><span className="eyebrow">SYSTEM MAP</span><h2>Core environments</h2></div><span className="pill">MVP PHASE</span></div>
             <div className="module-grid">{sections.slice(1).map((item, index) => <button className="module-card" key={item.id} onClick={() => setActive(item.id)}><span className="module-icon">{item.icon}</span><span className="module-number">0{index + 1}</span><strong>{item.label}</strong><small>{item.id === "workspace" || item.id === "projects" ? "Working local MVP" : "Planned capability"}</small><span className="card-arrow">↗</span></button>)}</div>
             <div className="roadmap-panel"><div><span className="eyebrow">FIRST WORKING CAPABILITY</span><h2>Create · Edit · Preview · Export</h2><p>Build a small HTML/CSS/JS project in the browser. Preview runs inside a restricted sandboxed frame; files remain stored locally on this device.</p></div><button className="primary-action" onClick={() => setActive("workspace")}>Open workspace →</button></div>
-          </> : (
+          </> : active === "deploy" ? (
+            <div className="placeholder-panel">
+              <span className="placeholder-icon">↗</span>
+              <h1>AETHER for Android</h1>
+              <span className="pill">ANDROID TEST BUILD</span>
+              <p>Download the latest installable AETHER APK for your Android phone. This build packages the current AETHER workspace; cloud accounts, AI agent services, and secure remote execution are still future milestones.</p>
+              <a className="primary-action" href="https://github.com/karanpandhare705876-del/Cosmic-angle-/releases/download/android-latest/app-debug.apk">Download latest Android APK ↓</a>
+              <p>Install: download the APK, open it from Downloads, allow installation from this source if Android asks, then tap Install.</p>
+              <a href="https://github.com/karanpandhare705876-del/Cosmic-angle-/actions/workflows/android-apk.yml">View APK build history on GitHub</a>
+              <button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button>
+            </div>
+          ) : (
             <div className="placeholder-panel"><span className="placeholder-icon">{current.icon}</span><h1>{current.label}</h1><span className="pill">PLANNED</span><p>This capability is reserved in the AETHER architecture. It is not implemented yet. We will add it with the required backend, permissions, security controls, and tests.</p><button className="back-button" onClick={() => setActive("overview")}>← Back to overview</button></div>
           )}
           <footer>AETHER © 2026 <span>BUILDING WITH CLARITY · VERIFY BEFORE TRUST</span></footer>
