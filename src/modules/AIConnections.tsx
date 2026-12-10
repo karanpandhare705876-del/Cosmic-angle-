@@ -6,6 +6,7 @@ const labels: Record<string, string> = { openai: "OpenAI", gemini: "Google Gemin
 const URL_KEY = "aether-gateway-url-v1";
 const TOKEN_KEY = "aether-gateway-token-session";
 const CHAT_KEY = "aether-core-chat-v1";
+const MEMORY_KEY = "aether-user-memory-v1";
 function loadChat(): ChatMessage[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
@@ -22,6 +23,7 @@ export default function AIConnections() {
   const [model, setModel] = useState("deepseek-v4-pro");
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(loadChat);
+  const [memory, setMemory] = useState(() => localStorage.getItem(MEMORY_KEY) || "");
   const [busy, setBusy] = useState(false);
   const activeRequest = useRef<AbortController | null>(null);
   const [status, setStatus] = useState("Gateway not tested yet.");
@@ -30,6 +32,11 @@ export default function AIConnections() {
     try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-50))); }
     catch { setStatus("Chat is available, but local conversation history could not be saved."); }
   }, [messages]);
+
+  useEffect(() => {
+    try { localStorage.setItem(MEMORY_KEY, memory.slice(0, 4000)); }
+    catch { setStatus("Memory could not be saved in this browser."); }
+  }, [memory]);
 
   function clearConversation() {
     setMessages([]);
@@ -77,7 +84,7 @@ export default function AIConnections() {
         signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token.trim() },
-        body: JSON.stringify({ provider, model, message: text, messages: [...messages.slice(-18), { role: "you" as const, text }].map((item) => ({ role: item.role === "you" ? "user" : "assistant", content: item.text })) })
+        body: JSON.stringify({ provider, model, message: text, memory: memory.slice(0, 4000), messages: [...messages.slice(-18), { role: "you" as const, text }].map((item) => ({ role: item.role === "you" ? "user" : "assistant", content: item.text })) })
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -148,6 +155,12 @@ export default function AIConnections() {
       <label>AETHER access token<input type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder="Server AETHER_API_TOKEN" autoComplete="off" /></label>
       <div className="record-actions"><button className="secondary-action" onClick={saveConnection}>Save gateway</button><button className="primary-action" onClick={testConnection} disabled={busy}>{busy ? "Connecting..." : "Test connection"}</button></div>
       <p className="gateway-status">{status}</p>
+    </section>
+    <section className="connection-panel">
+      <div className="record-actions"><h2>My AETHER memory</h2><button className="secondary-action" onClick={() => setMemory("")} disabled={!memory}>Clear memory</button></div>
+      <p className="deploy-copy">Add facts or preferences you want AETHER to use in future chats. This memory stays in this browser, is sent with chat requests (up to 4,000 characters), and is never automatically inferred or saved by AETHER.</p>
+      <label>Saved context<textarea rows={4} maxLength={4000} value={memory} onChange={(event) => setMemory(event.target.value)} placeholder="Example: I prefer concise explanations. My current project is AETHER..." /></label>
+      <p className="gateway-status">{memory.length}/4000 characters · Stored locally on this device</p>
     </section>
     <section className="connection-panel provider-panel">
       <div className="record-actions"><h2>Core assistant</h2><button className="secondary-action" onClick={clearConversation} disabled={!messages.length || busy}>Clear conversation</button></div>
